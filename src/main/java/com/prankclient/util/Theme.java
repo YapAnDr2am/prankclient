@@ -1,5 +1,6 @@
 package com.prankclient.util;
 
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 
 public final class Theme {
@@ -41,5 +42,33 @@ public final class Theme {
         for (int i = 0; i < w; i += step) {
             c.fill(x1 + i, y1, Math.min(x1 + i + step, x2), y2, lerp(left, right, i / (double) w));
         }
+    }
+    public static int scaleAlpha(int color, double f) {
+        int a = (int) (((color >>> 24) & 255) * Math.max(0, Math.min(1, f)));
+        return (a << 24) | (color & 0xFFFFFF);
+    }
+
+    /** Прямоугольник со скруглёнными углами (радиус 2 px). */
+    public static void roundRect(DrawContext c, int x1, int y1, int x2, int y2, int color) {
+        if (x2 - x1 < 6 || y2 - y1 < 6) {
+            c.fill(x1, y1, x2, y2, color);
+            return;
+        }
+        c.fill(x1 + 2, y1, x2 - 2, y1 + 1, color);
+        c.fill(x1 + 1, y1 + 1, x2 - 1, y1 + 2, color);
+        c.fill(x1, y1 + 2, x2, y2 - 2, color);
+        c.fill(x1 + 1, y2 - 2, x2 - 1, y2 - 1, color);
+        c.fill(x1 + 2, y2 - 1, x2 - 2, y2, color);
+    }
+
+    /** Текст, каждая буква которого переливается своим цветом. Возвращает ширину. */
+    public static int gradientText(DrawContext c, TextRenderer tr, String text, int x, int y, double offset) {
+        int cx = x;
+        for (int i = 0; i < text.length(); i++) {
+            String ch = text.substring(i, i + 1);
+            c.drawTextWithShadow(tr, ch, cx, y, accent(offset + i * 0.25));
+            cx += tr.getWidth(ch);
+        }
+        return cx - x;
     }
 }

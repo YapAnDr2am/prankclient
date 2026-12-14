@@ -1,6 +1,8 @@
 package com.prankclient.module;
 
+import com.prankclient.gui.Toasts;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.KeyBinding;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +17,12 @@ public abstract class Module {
     // состояние для GUI
     public float anim = 0f;
     public boolean expanded = false;
+
+    /** Клавиша-бинд (назначается в Настройки - Управление - PrankClient). */
+    public KeyBinding keyBinding;
+
+    /** Запоминать ли включённое состояние между запусками. */
+    public boolean persistEnabled = true;
 
     private boolean enabled = false;
 
@@ -35,6 +43,7 @@ public abstract class Module {
     public void setEnabled(boolean value) {
         if (enabled == value) return;
         enabled = value;
+        Toasts.push(name, value);
         if (value) onEnable(); else onDisable();
     }
 

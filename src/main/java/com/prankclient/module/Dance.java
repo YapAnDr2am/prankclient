@@ -8,6 +8,7 @@ public class Dance extends Module {
 
     public Dance() {
         super("Dance", "Быстро приседает - другие видят танец", Category.MISC);
+        persistEnabled = false;
     }
 
     @Override

@@ -4,16 +4,23 @@
   "version": "${version}",
   "name": "PrankClient",
   "description": "Клиентский мод для розыгрышей на своём сервере.",
-  "authors": ["you"],
+  "authors": [
+    "you"
+  ],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["com.prankclient.PrankClient"]
+    "client": [
+      "com.prankclient.PrankClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "mixins": [
+    "prankclient.mixins.json"
+  ]
 }

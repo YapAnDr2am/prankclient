@@ -3,21 +3,21 @@
 Клиентский мод для розыгрышей на СВОЁМ сервере.
 
 ## Модули
-Fight: KillAura, TriggerBot, AutoTotem
-Movement: Fly, Speed, Sprint, Bhop, Strafe, Spider, Jesus, WaterSpeed, Glide, Sneak
-Render: Fullbright, ESP, HUD
-Player: AutoRespawn, ChestStealer, NoBadEffects
-Misc: Spin, Dance, AntiAFK
+- Fight: KillAura, TriggerBot, BowAimbot, AutoCrystal, AutoClicker, AutoTotem, Criticals, AntiKnockback
+- Movement: Fly, Speed, Sprint, Bhop, Strafe, Spider, Jesus, WaterSpeed, Glide, FastLadder, Sneak, NoSlowDown, InventoryMove
+- Render: Fullbright, ESP, Tracers, NameTags, HUD
+- World: XRay, FreeCam, NoWeather, NoHurtCam
+- Player: AutoRespawn, ChestStealer, NoBadEffects, NoFall, AutoArmor, AutoRefill, AutoFish
+- Misc: Spin, Dance, AntiAFK, AutoWalk
 
 ## Управление
-- Клавиша меню: Right Shift (настраивается в Управлении, категория PrankClient)
-- Без клавиатуры (телефон): команда `/pc` открывает меню, `/pc toggle fly` включает модуль
+- Меню: клавиша (по умолчанию Right Shift, меняется кнопкой справа сверху в самом меню) или команда `/pc`
+- `/pc toggle fly` - включить/выключить модуль, `/pc reload` - перерисовать чанки (для XRay)
+- Бинд на каждый модуль: Настройки - Управление - PrankClient
+- Настройки сохраняются в config/prankclient.json
 
 ## Сборка
-Нужна Java 21.
-- На компьютере: `gradle build` -> jar в build/libs/
-- Через GitHub: залей проект в репозиторий, вкладка Actions -> build -> Artifacts
+Нужна Java 21: `gradle build` -> jar в build/libs/, либо GitHub Actions (вкладка Actions -> Artifacts).
 
-## Установка в Zalith Launcher 2
-1. Создай версию 1.21.11 с Fabric Loader
-2. Положи prankclient-1.0.0.jar и Fabric API в папку mods этой версии
+## Установка
+Fabric Loader 1.21.11 + Fabric API + prankclient-1.0.0.jar в папку mods.

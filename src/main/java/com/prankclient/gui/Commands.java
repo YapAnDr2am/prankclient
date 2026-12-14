@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.prankclient.PrankClient;
 import com.prankclient.module.Module;
+import com.prankclient.util.ChunkReload;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.MinecraftClient;
@@ -14,7 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** /pc            - открыть меню
- *  /pc toggle <m> - включить/выключить модуль (удобно на телефоне) */
+ *  /pc toggle <m> - включить/выключить модуль (удобно на телефоне)
+ *  /pc reload     - перерисовать чанки (для XRay) */
 public final class Commands {
     private Commands() {}
 
@@ -25,6 +27,12 @@ public final class Commands {
                     mc.send(() -> mc.setScreen(new ClickGuiScreen()));
                     return 1;
                 })
+                .then(ClientCommandManager.literal("reload")
+                        .executes(ctx -> {
+                            ChunkReload.run(MinecraftClient.getInstance());
+                            ctx.getSource().sendFeedback(Text.literal("Чанки перерисованы"));
+                            return 1;
+                        }))
                 .then(ClientCommandManager.literal("toggle")
                         .then(ClientCommandManager.argument("module", StringArgumentType.word())
                                 .suggests((ctx, builder) -> CommandSource.suggestMatching(names(), builder))

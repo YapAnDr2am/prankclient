@@ -8,6 +8,7 @@ public class Spin extends Module {
 
     public Spin() {
         super("Spin", "Крутит камеру вокруг оси", Category.MISC);
+        persistEnabled = false;
     }
 
     @Override

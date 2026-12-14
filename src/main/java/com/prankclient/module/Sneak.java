@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 public class Sneak extends Module {
     public Sneak() {
         super("Sneak", "Всегда приседает", Category.MOVEMENT);
+        persistEnabled = false;
     }
 
     @Override
