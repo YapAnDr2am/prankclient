@@ -1,6 +1,6 @@
 # PrankClient (Fabric 1.21.11)
 
-Клиентский мод для розыгрышей на СВОЁМ сервере.
+Клиентский мод для аннигиляторства противников
 
 ## Модули
 - Fight: KillAura, TriggerBot, BowAimbot, AutoCrystal, AutoClicker, AutoTotem, Criticals, AntiKnockback
