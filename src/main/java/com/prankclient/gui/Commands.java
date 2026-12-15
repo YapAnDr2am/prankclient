@@ -2,21 +2,34 @@ package com.prankclient.gui;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.prankclient.Config;
 import com.prankclient.PrankClient;
 import com.prankclient.module.Module;
-import com.prankclient.util.ChunkReload;
+import com.prankclient.module.Targets;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.command.CommandSource;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.hit.EntityHitResult;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 
-/** /pc            - открыть меню
- *  /pc toggle <m> - включить/выключить модуль (удобно на телефоне)
- *  /pc reload     - перерисовать чанки (для XRay) */
+/**
+ * /pc                       открыть меню
+ * /pc toggle <модуль>       включить/выключить модуль (удобно на телефоне)
+ * /pc targets on|off        режим целей: бить только игроков из списка целей
+ * /pc friend|target|ignore add|remove|list [ник]
+ * /pc inspect               данные о существе под прицелом (помогает настроить фильтр NPC)
+ */
 public final class Commands {
     private Commands() {}
 
@@ -27,12 +40,6 @@ public final class Commands {
                     mc.send(() -> mc.setScreen(new ClickGuiScreen()));
                     return 1;
                 })
-                .then(ClientCommandManager.literal("reload")
-                        .executes(ctx -> {
-                            ChunkReload.run(MinecraftClient.getInstance());
-                            ctx.getSource().sendFeedback(Text.literal("Чанки перерисованы"));
-                            return 1;
-                        }))
                 .then(ClientCommandManager.literal("toggle")
                         .then(ClientCommandManager.argument("module", StringArgumentType.word())
                                 .suggests((ctx, builder) -> CommandSource.suggestMatching(names(), builder))
@@ -46,12 +53,116 @@ public final class Commands {
                                     m.toggle();
                                     ctx.getSource().sendFeedback(Text.literal(m.name + (m.isEnabled() ? " включён" : " выключен")));
                                     return 1;
-                                }))));
+                                })))
+                .then(ClientCommandManager.literal("targets")
+                        .then(ClientCommandManager.literal("on").executes(ctx -> setTargetsOnly(ctx.getSource(), true)))
+                        .then(ClientCommandManager.literal("off").executes(ctx -> setTargetsOnly(ctx.getSource(), false))))
+                .then(listCommand("friend", t -> t.friends, "Друзья"))
+                .then(listCommand("target", t -> t.targets, "Цели"))
+                .then(listCommand("ignore", t -> t.ignored, "Игнор"))
+                .then(ClientCommandManager.literal("inspect")
+                        .executes(ctx -> {
+                            inspect(ctx.getSource());
+                            return 1;
+                        })));
+    }
+
+    private static int setTargetsOnly(FabricClientCommandSource src, boolean on) {
+        Targets t = PrankClient.modules.targets;
+        t.targetsOnly.set(on);
+        Config.save();
+        src.sendFeedback(Text.literal(on
+                ? "Режим целей ВКЛ: модули бьют только игроков из списка /pc target"
+                : "Режим целей ВЫКЛ: модули бьют всех подходящих"));
+        if (on && !t.isEnabled()) src.sendFeedback(Text.literal("Но модуль Targets выключен: включи его в меню (Fight)"));
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> listCommand(
+            String literal, Function<Targets, Set<String>> getter, String title) {
+        return ClientCommandManager.literal(literal)
+                .then(ClientCommandManager.literal("add")
+                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(playerNames(), b))
+                                .executes(ctx -> {
+                                    String n = StringArgumentType.getString(ctx, "name").toLowerCase(Locale.ROOT);
+                                    getter.apply(PrankClient.modules.targets).add(n);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal(title + ": добавлен " + n));
+                                    return 1;
+                                })))
+                .then(ClientCommandManager.literal("remove")
+                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(
+                                        new ArrayList<>(getter.apply(PrankClient.modules.targets)), b))
+                                .executes(ctx -> {
+                                    String n = StringArgumentType.getString(ctx, "name").toLowerCase(Locale.ROOT);
+                                    boolean ok = getter.apply(PrankClient.modules.targets).remove(n);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal(title + (ok ? ": убран " : ": не найден ") + n));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("list")
+                        .executes(ctx -> {
+                            Set<String> set = getter.apply(PrankClient.modules.targets);
+                            ctx.getSource().sendFeedback(Text.literal(title + " (" + set.size() + "): "
+                                    + (set.isEmpty() ? "пусто" : String.join(", ", set))));
+                            return 1;
+                        }));
+    }
+
+    private static void inspect(FabricClientCommandSource src) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Targets t = PrankClient.modules.targets;
+
+        Entity e = null;
+        if (mc.crosshairTarget instanceof EntityHitResult hit) e = hit.getEntity();
+        if (e == null && mc.player != null && mc.world != null) {
+            double best = Double.MAX_VALUE;
+            for (Entity o : mc.world.getEntities()) {
+                if (o == mc.player || !(o instanceof PlayerEntity)) continue;
+                double dd = mc.player.squaredDistanceTo(o);
+                if (dd < best) {
+                    best = dd;
+                    e = o;
+                }
+            }
+        }
+        if (e == null) {
+            src.sendFeedback(Text.literal("Не нашёл цель: наведи прицел на существо или подойди к игроку"));
+            return;
+        }
+
+        src.sendFeedback(Text.literal("Цель: " + e.getName().getString() + " (" + e.getType().getName().getString() + ")"));
+        if (e instanceof PlayerEntity pe) {
+            UUID id = pe.getUuid();
+            String team = t.teamName(pe);
+            src.sendFeedback(Text.literal("UUID: " + id + " (версия " + id.version() + ")"));
+            src.sendFeedback(Text.literal("В таб-листе: " + (t.inTabList(pe) ? "да" : "НЕТ")));
+            src.sendFeedback(Text.literal("Команда: " + (team.isEmpty() ? "-" : team)));
+            src.sendFeedback(Text.literal("Ник обычный: " + (t.oddName(pe) ? "НЕТ" : "да")
+                    + ", невидим: " + (pe.isInvisible() ? "да" : "нет")));
+            src.sendFeedback(Text.literal("Считается NPC: " + (t.isNpc(pe) ? "ДА" : "нет")
+                    + " (по включённым признакам в Targets)"));
+            String n = Targets.nameOf(pe);
+            src.sendFeedback(Text.literal("Друг: " + (t.friends.contains(n) ? "да" : "нет")
+                    + ", цель: " + (t.targets.contains(n) ? "да" : "нет")
+                    + ", игнор: " + (t.ignored.contains(n) ? "да" : "нет")));
+        }
     }
 
     private static List<String> names() {
         List<String> out = new ArrayList<>();
         for (Module m : PrankClient.modules.all) out.add(m.name);
+        return out;
+    }
+
+    private static List<String> playerNames() {
+        List<String> out = new ArrayList<>();
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world != null) {
+            for (PlayerEntity p : mc.world.getPlayers()) out.add(p.getName().getString());
+        }
         return out;
     }
 }

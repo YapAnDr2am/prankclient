@@ -36,6 +36,8 @@ public class ClickGuiScreen extends Screen {
     private int sliderX;
     private Module hovered;
     private boolean listeningMenuKey;
+    private double scroll;
+    private boolean scrolling;
     private final long openTime = System.currentTimeMillis();
 
     private static final class Panel {
@@ -77,6 +79,24 @@ public class ClickGuiScreen extends Screen {
         return 1 - Math.pow(1 - t, 3);
     }
 
+    private int sy() {
+        return (int) scroll;
+    }
+
+    private int panelHeight(Panel p) {
+        int total = HEADER;
+        if (p.open) {
+            for (Module m : PrankClient.modules.byCategory(p.cat)) total += ROW + extra(m);
+        }
+        return total;
+    }
+
+    private int maxScroll() {
+        int bottom = 0;
+        for (Panel p : PANELS.values()) bottom = Math.max(bottom, p.y + panelHeight(p));
+        return Math.max(0, bottom - height + 40);
+    }
+
     private int yOff() {
         return (int) ((1 - openAnim()) * -18);
     }
@@ -106,6 +126,7 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
+        scroll = Math.max(-maxScroll(), Math.min(0, scroll));
         double a = openAnim();
         c.fillGradient(0, 0, width, height, Theme.scaleAlpha(0xB0050510, a), Theme.scaleAlpha(0xD0120A24, a));
 
@@ -134,12 +155,12 @@ public class ClickGuiScreen extends Screen {
             c.drawTextWithShadow(tr, t, tx + 7, ty + 4, Theme.TEXT);
         }
 
-        String hint = "Тап по заголовку - свернуть   ЛКМ - вкл/выкл   ПКМ или + - настройки";
+        String hint = "Тап по заголовку - свернуть   Тяни пустое место - прокрутка   ПКМ или + - настройки";
         c.drawTextWithShadow(tr, hint, (width - tr.getWidth(hint)) / 2, height - 10, 0xFF6C6C80);
     }
 
     private void renderPanel(DrawContext c, TextRenderer tr, Panel p, int mx, int my, int idx) {
-        int py = p.y + yOff();
+        int py = p.y + yOff() + sy();
         List<Module> mods = PrankClient.modules.byCategory(p.cat);
 
         int total = HEADER;
@@ -226,13 +247,13 @@ public class ClickGuiScreen extends Screen {
 
         for (Category cat : Category.values()) {
             Panel p = PANELS.get(cat);
-            int py = p.y + yOff();
+            int py = p.y + yOff() + sy();
 
             if (inside(mx, my, p.x, py, W, HEADER)) {
                 if (btn == 0) {
                     dragging = p;
                     dragOffX = (int) mx - p.x;
-                    dragOffY = (int) my - p.y;
+                    dragOffY = (int) my - py;
                     dragDist = 0;
                     dragMoved = false;
                 } else if (btn == 1) {
@@ -274,17 +295,25 @@ public class ClickGuiScreen extends Screen {
                 }
             }
         }
+        if (btn == 0) {
+            scrolling = true;
+            return true;
+        }
         return super.mouseClicked(click, doubled);
     }
 
     @Override
     public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        if (scrolling) {
+            scroll = Math.max(-maxScroll(), Math.min(0, scroll + offsetY));
+            return true;
+        }
         if (dragging != null) {
             dragDist += Math.abs(offsetX) + Math.abs(offsetY);
             if (dragDist > 6) dragMoved = true; // маленькое дрожание пальца - это ещё тап
             if (dragMoved) {
                 dragging.x = clamp((int) click.x() - dragOffX, 0, Math.max(0, width - W));
-                dragging.y = clamp((int) click.y() - dragOffY, 0, Math.max(0, height - HEADER));
+                dragging.y = clamp((int) click.y() - dragOffY - sy(), 0, Math.max(0, height - HEADER));
             }
             return true;
         }
@@ -301,6 +330,7 @@ public class ClickGuiScreen extends Screen {
         if (dragging != null && !dragMoved) dragging.open = !dragging.open;
         dragging = null;
         activeSlider = null;
+        scrolling = false;
         return super.mouseReleased(click);
     }
 

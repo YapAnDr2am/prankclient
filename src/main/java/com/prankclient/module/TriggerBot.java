@@ -1,5 +1,6 @@
 package com.prankclient.module;
 
+import com.prankclient.PrankClient;
 import com.prankclient.util.AttackUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -20,6 +21,7 @@ public class TriggerBot extends Module {
 
         Entity e = hit.getEntity();
         if (!(e instanceof LivingEntity le) || !le.isAlive()) return;
+        if (!PrankClient.modules.targets.allowsAttack(e)) return;
         if (p.getAttackCooldownProgress(0.5f) < 1.0f) return;
 
         AttackUtil.attack(mc, p, e, false);

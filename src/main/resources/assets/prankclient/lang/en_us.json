@@ -37,6 +37,7 @@
   "key.prankclient.module.spin": "Toggle Spin",
   "key.prankclient.module.sprint": "Toggle Sprint",
   "key.prankclient.module.strafe": "Toggle Strafe",
+  "key.prankclient.module.targets": "Toggle Targets",
   "key.prankclient.module.tracers": "Toggle Tracers",
   "key.prankclient.module.triggerbot": "Toggle TriggerBot",
   "key.prankclient.module.antiknockback": "Toggle AntiKnockback",

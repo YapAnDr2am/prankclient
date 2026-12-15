@@ -1,5 +1,6 @@
 package com.prankclient.util;
 
+import com.prankclient.PrankClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -28,6 +29,7 @@ public final class TargetUtil {
             else if (e instanceof Monster) ok = mobs;
             else if (e instanceof AnimalEntity) ok = animals;
             if (!ok) continue;
+            if (PrankClient.modules != null && !PrankClient.modules.targets.allowsAttack(e)) continue;
 
             double d = p.squaredDistanceTo(e);
             if (d <= bestD) {

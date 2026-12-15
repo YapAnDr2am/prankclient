@@ -3,6 +3,8 @@ package com.prankclient.gui;
 import com.prankclient.PrankClient;
 import com.prankclient.module.BoolSetting;
 import com.prankclient.module.ModuleManager;
+import com.prankclient.module.XRay;
+import com.prankclient.util.BlockScanner;
 import com.prankclient.util.Theme;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -16,24 +18,28 @@ import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
- * ESP, Tracers и NameTags. Рисуются поверх экрана: мировые координаты
+ * ESP, Tracers, NameTags и XRay. Рисуются поверх экрана: мировые координаты
  * переводятся в экранные собственной проекцией (камера от первого лица или FreeCam).
  */
 public final class Overlay {
     private Overlay() {}
+
+    private static final double NEAR = 0.1;
 
     private static Vec3d eye, fwd, right, up;
     private static double tanHalf, aspect, sw, sh;
 
     public static void render(DrawContext c, MinecraftClient mc, float td) {
         ModuleManager mm = PrankClient.modules;
-        boolean esp = mm.esp.isEnabled();
-        boolean tracers = mm.tracers.isEnabled();
-        boolean tags = mm.nameTags.isEnabled();
-        if (!esp && !tracers && !tags) return;
+        boolean espOn = mm.esp.isEnabled();
+        boolean tracersOn = mm.tracers.isEnabled();
+        boolean tagsOn = mm.nameTags.isEnabled();
+        boolean xrayOn = mm.xray.isEnabled();
+        if (!espOn && !tracersOn && !tagsOn && !xrayOn) return;
 
         ClientPlayerEntity self = mc.player;
         if (self == null || mc.world == null) return;
@@ -58,35 +64,48 @@ public final class Overlay {
         tanHalf = Math.tan(Math.toRadians(fov) / 2.0);
 
         TextRenderer tr = mc.textRenderer;
+        int espCount = 0;
 
-        for (Entity e : mc.world.getEntities()) {
-            if (!(e instanceof LivingEntity le) || !le.isAlive()) continue;
-            if (e == self && !free) continue;
-            if (e instanceof ArmorStandEntity) continue;
-            if (e instanceof PlayerEntity pe && pe.isSpectator()) continue;
+        if (xrayOn) renderXray(c, mm.xray);
 
-            double dist = Math.sqrt(cam.squaredDistanceTo(e));
-            Vec3d pos = e.getLerpedPos(td);
-            double w = e.getWidth();
-            double h = e.getHeight();
+        if (espOn || tracersOn || tagsOn) {
+            for (Entity e : mc.world.getEntities()) {
+                if (!(e instanceof LivingEntity le) || !le.isAlive()) continue;
+                if (e == self && !free) continue;
+                if (e instanceof ArmorStandEntity) continue;
+                if (e instanceof PlayerEntity pe && pe.isSpectator()) continue;
+                if (!mm.targets.showInOverlay(e)) continue;
 
-            if (tracers && allowed(e, mm.tracers.players, mm.tracers.mobs, null) && dist <= mm.tracers.range.get()) {
-                double[] p = project(pos.add(0, h / 2, 0));
-                if (p != null) {
-                    double fromX = sw / 2;
-                    double fromY = mm.tracers.fromCenter.get() ? sh / 2 : sh;
-                    line(c, (int) fromX, (int) fromY, (int) p[0], (int) p[1], colorFor(e));
+                double dist = Math.sqrt(cam.squaredDistanceTo(e));
+                Vec3d pos = e.getLerpedPos(td);
+                double w = e.getWidth();
+                double h = e.getHeight();
+                int col = mm.targets.overlayColor(e, colorFor(e));
+
+                if (tracersOn && allowed(e, mm.tracers.players, mm.tracers.mobs, null)
+                        && dist <= mm.tracers.range.get()) {
+                    double[] p = project(pos.add(0, h / 2, 0));
+                    if (p != null) {
+                        double fromY = mm.tracers.fromCenter.get() ? sh / 2 : sh;
+                        line(c, (int) (sw / 2), (int) fromY, (int) p[0], (int) p[1], col);
+                    }
+                }
+
+                if (espOn && dist <= mm.esp.range.get()
+                        && (mm.esp.allLiving.get() || allowed(e, mm.esp.players, mm.esp.mobs, mm.esp.animals))) {
+                    if (drawBox(c, le, pos, w, h, col, mm.esp.health.get(), mm.esp.fill.get())) espCount++;
+                }
+
+                if (tagsOn && allowed(e, mm.nameTags.players, mm.nameTags.mobs, mm.nameTags.animals)
+                        && dist <= mm.nameTags.range.get()) {
+                    drawTag(c, tr, le, pos, h, dist, mm.nameTags.distance.get());
                 }
             }
+        }
 
-            if (esp && allowed(e, mm.esp.players, mm.esp.mobs, mm.esp.animals) && dist <= mm.esp.range.get()) {
-                drawBox(c, le, pos, w, h, mm.esp.health.get());
-            }
-
-            if (tags && allowed(e, mm.nameTags.players, mm.nameTags.mobs, mm.nameTags.animals)
-                    && dist <= mm.nameTags.range.get()) {
-                drawTag(c, tr, le, pos, h, dist, mm.nameTags.distance.get());
-            }
+        if (espOn && mm.esp.counter.get()) {
+            String t = "ESP: " + espCount;
+            c.drawTextWithShadow(tr, t, (int) (sw / 2) - tr.getWidth(t) / 2, 4, espCount > 0 ? 0xFF55FF55 : 0xFFAAAAAA);
         }
     }
 
@@ -112,45 +131,96 @@ public final class Overlay {
         return m;
     }
 
+    // ---------- проекция ----------
+
+    private static double depth(Vec3d p) {
+        return p.subtract(eye).dotProduct(fwd);
+    }
+
     /** Мировая точка -> {x, y, глубина} на экране, либо null, если точка позади камеры. */
     private static double[] project(Vec3d point) {
         Vec3d d = point.subtract(eye);
         double depth = d.dotProduct(fwd);
-        if (depth < 0.1) return null;
+        if (depth < 0.05) return null;
         double x = d.dotProduct(right) / depth / (tanHalf * aspect);
         double y = d.dotProduct(up) / depth / tanHalf;
         return new double[]{(x * 0.5 + 0.5) * sw, (0.5 - y * 0.5) * sh, depth};
     }
 
-    private static void drawBox(DrawContext c, LivingEntity le, Vec3d pos, double w, double h, boolean health) {
-        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
-        for (int i = 0; i < 8; i++) {
-            double cx = pos.x + ((i & 1) == 0 ? -w / 2 : w / 2);
-            double cy = pos.y + ((i & 2) == 0 ? 0 : h);
-            double cz = pos.z + ((i & 4) == 0 ? -w / 2 : w / 2);
-            double[] p = project(new Vec3d(cx, cy, cz));
-            if (p == null) return;
-            minX = Math.min(minX, p[0]);
-            maxX = Math.max(maxX, p[0]);
-            minY = Math.min(minY, p[1]);
-            maxY = Math.max(maxY, p[1]);
-        }
-        if (maxX - minX > 4000 || maxY - minY > 4000) return;
+    private static Vec3d corner(int i, double x1, double y1, double z1, double x2, double y2, double z2) {
+        return new Vec3d((i & 1) == 0 ? x1 : x2, (i & 2) == 0 ? y1 : y2, (i & 4) == 0 ? z1 : z2);
+    }
 
-        int x1 = (int) minX, y1 = (int) minY, x2 = (int) maxX, y2 = (int) maxY;
-        int col = colorFor(le);
-        c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x22));
-        c.fill(x1, y1, x2, y1 + 1, col);
-        c.fill(x1, y2 - 1, x2, y2, col);
-        c.fill(x1, y1, x1 + 1, y2, col);
-        c.fill(x2 - 1, y1, x2, y2, col);
+    /**
+     * Экранный прямоугольник вокруг блока/бокса {minX, minY, maxX, maxY}.
+     * Рёбра обрезаются плоскостью камеры, поэтому рамка не пропадает, когда часть бокса позади.
+     */
+    private static double[] projectAabb(double x1, double y1, double z1, double x2, double y2, double z2) {
+        double[] box = {Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        boolean any = false;
+        for (int i = 0; i < 8; i++) {
+            for (int bit = 1; bit < 8; bit <<= 1) {
+                if ((i & bit) != 0) continue;
+                Vec3d a = corner(i, x1, y1, z1, x2, y2, z2);
+                Vec3d b = corner(i | bit, x1, y1, z1, x2, y2, z2);
+                if (clipProject(a, b, box)) any = true;
+            }
+        }
+        if (!any) return null;
+        if (box[2] - box[0] > 6000 || box[3] - box[1] > 6000) return null;
+        return box;
+    }
+
+    private static boolean clipProject(Vec3d a, Vec3d b, double[] box) {
+        double da = depth(a);
+        double db = depth(b);
+        if (da < NEAR && db < NEAR) return false;
+        if (da < NEAR) a = a.add(b.subtract(a).multiply((NEAR - da) / (db - da)));
+        else if (db < NEAR) b = b.add(a.subtract(b).multiply((NEAR - db) / (da - db)));
+
+        double[] pa = project(a);
+        double[] pb = project(b);
+        if (pa == null || pb == null) return false;
+        box[0] = Math.min(box[0], Math.min(pa[0], pb[0]));
+        box[1] = Math.min(box[1], Math.min(pa[1], pb[1]));
+        box[2] = Math.max(box[2], Math.max(pa[0], pb[0]));
+        box[3] = Math.max(box[3], Math.max(pa[1], pb[1]));
+        return true;
+    }
+
+    private static boolean offscreen(double[] b) {
+        return b[2] < 0 || b[0] > sw || b[3] < 0 || b[1] > sh;
+    }
+
+    // ---------- рисование ----------
+
+    private static void frame(DrawContext c, int x1, int y1, int x2, int y2, int t, int col) {
+        c.fill(x1, y1, x2, y1 + t, col);
+        c.fill(x1, y2 - t, x2, y2, col);
+        c.fill(x1, y1, x1 + t, y2, col);
+        c.fill(x2 - t, y1, x2, y2, col);
+    }
+
+    private static boolean drawBox(DrawContext c, LivingEntity le, Vec3d pos, double w, double h, int col,
+                                   boolean health, boolean fill) {
+        double[] b = projectAabb(pos.x - w / 2, pos.y, pos.z - w / 2, pos.x + w / 2, pos.y + h, pos.z + w / 2);
+        if (b == null || offscreen(b)) return false;
+
+        int x1 = (int) b[0], y1 = (int) b[1], x2 = (int) b[2], y2 = (int) b[3];
+        if (x2 - x1 < 4) x2 = x1 + 4;
+        if (y2 - y1 < 4) y2 = y1 + 4;
+
+        if (fill) c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x22));
+        frame(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 1, 0xFF000000);
+        frame(c, x1, y1, x2, y2, 2, col);
 
         if (health) {
             double ratio = Math.max(0, Math.min(1, le.getHealth() / Math.max(1f, le.getMaxHealth())));
             int barTop = y2 - (int) ((y2 - y1) * ratio);
-            c.fill(x1 - 4, y1, x1 - 2, y2, 0xAA000000);
-            c.fill(x1 - 4, barTop, x1 - 2, y2, Theme.lerp(0xFFFF4444, 0xFF44FF66, ratio));
+            c.fill(x1 - 6, y1 - 1, x1 - 3, y2 + 1, 0xCC000000);
+            c.fill(x1 - 5, barTop, x1 - 4, y2, Theme.lerp(0xFFFF4444, 0xFF44FF66, ratio));
         }
+        return true;
     }
 
     private static void drawTag(DrawContext c, TextRenderer tr, LivingEntity le, Vec3d pos, double h,
@@ -169,6 +239,33 @@ public final class Overlay {
 
         Theme.roundRect(c, x - 4, y - 2, x + tw + 4, y + 11, 0xAA101018);
         c.drawTextWithShadow(tr, text, x, y, Theme.lerp(0xFFFF5555, 0xFFFFFFFF, ratio));
+    }
+
+    private static void renderXray(DrawContext c, XRay x) {
+        List<BlockScanner.Hit> hits = x.scanner.hits();
+        int cap = (int) x.limit.get();
+        int drawn = 0;
+        int traced = 0;
+        for (BlockScanner.Hit h : hits) {
+            if (drawn >= cap) break;
+            double[] b = projectAabb(h.x, h.y, h.z, h.x + 1, h.y + 1, h.z + 1);
+            if (b == null || offscreen(b)) continue;
+            drawn++;
+
+            int x1 = (int) b[0], y1 = (int) b[1], x2 = (int) b[2], y2 = (int) b[3];
+            if (x2 - x1 < 4) x2 = x1 + 4;
+            if (y2 - y1 < 4) y2 = y1 + 4;
+            int col = XRay.COLORS[h.type];
+
+            if (x.fill.get()) c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x30));
+            frame(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 1, 0xFF000000);
+            frame(c, x1, y1, x2, y2, 1, col);
+
+            if (x.tracers.get() && traced < 12) {
+                traced++;
+                line(c, (int) (sw / 2), (int) sh, (x1 + x2) / 2, (y1 + y2) / 2, col);
+            }
+        }
     }
 
     private static void line(DrawContext c, int x1, int y1, int x2, int y2, int col) {

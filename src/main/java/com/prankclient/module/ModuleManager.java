@@ -11,6 +11,7 @@ public class ModuleManager {
 
     // модули, к которым обращаются миксины и отрисовка
     public final HudModule hud = new HudModule();
+    public final Targets targets = new Targets();
     public final Velocity velocity = new Velocity();
     public final Criticals criticals = new Criticals();
     public final ESP esp = new ESP();
@@ -24,6 +25,7 @@ public class ModuleManager {
 
     public ModuleManager() {
         // Fight
+        all.add(targets);
         all.add(new KillAura());
         all.add(new TriggerBot());
         all.add(new BowAimbot());

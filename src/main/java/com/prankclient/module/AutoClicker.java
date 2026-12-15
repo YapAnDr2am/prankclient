@@ -1,5 +1,6 @@
 package com.prankclient.module;
 
+import com.prankclient.PrankClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.Hand;
@@ -31,7 +32,7 @@ public class AutoClicker extends Module {
         boolean did = false;
 
         if (left.get() && (!holdOnly.get() || mc.options.attackKey.isPressed())) {
-            if (mc.crosshairTarget instanceof EntityHitResult hit) {
+            if (mc.crosshairTarget instanceof EntityHitResult hit && PrankClient.modules.targets.allowsAttack(hit.getEntity())) {
                 if (!respectCooldown.get() || p.getAttackCooldownProgress(0.5f) >= 1.0f) {
                     mc.interactionManager.attackEntity(p, hit.getEntity());
                     p.swingHand(Hand.MAIN_HAND);

@@ -2,16 +2,19 @@ package com.prankclient;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.prankclient.gui.Toasts;
 import com.prankclient.module.BoolSetting;
 import com.prankclient.module.Module;
 import com.prankclient.module.NumberSetting;
+import com.prankclient.module.Targets;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
 /** Сохраняет настройки модулей в config/prankclient.json */
 public final class Config {
@@ -35,6 +38,12 @@ public final class Config {
                 for (BoolSetting b : m.bools) o.addProperty(b.name, b.get());
                 root.add(m.name, o);
             }
+            Targets t = PrankClient.modules.targets;
+            JsonObject lists = new JsonObject();
+            lists.add("friends", toArray(t.friends));
+            lists.add("targets", toArray(t.targets));
+            lists.add("ignored", toArray(t.ignored));
+            root.add("_lists", lists);
             Files.writeString(file(), GSON.toJson(root));
         } catch (Exception e) {
             System.err.println("[PrankClient] не удалось сохранить настройки: " + e);
@@ -49,6 +58,13 @@ public final class Config {
         try {
             JsonObject root = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
             if (root.has("_menuKey")) PrankClient.setMenuKey(root.get("_menuKey").getAsInt(), false);
+            if (root.has("_lists")) {
+                JsonObject lists = root.getAsJsonObject("_lists");
+                Targets t = PrankClient.modules.targets;
+                fill(t.friends, lists, "friends");
+                fill(t.targets, lists, "targets");
+                fill(t.ignored, lists, "ignored");
+            }
             for (Module m : PrankClient.modules.all) {
                 if (!root.has(m.name)) continue;
                 JsonObject o = root.getAsJsonObject(m.name);
@@ -68,5 +84,17 @@ public final class Config {
         } finally {
             Toasts.muted = false;
         }
+    }
+
+    private static JsonArray toArray(Set<String> set) {
+        JsonArray a = new JsonArray();
+        for (String x : set) a.add(x);
+        return a;
+    }
+
+    private static void fill(Set<String> set, JsonObject lists, String key) {
+        set.clear();
+        if (!lists.has(key)) return;
+        for (var el : lists.getAsJsonArray(key)) set.add(el.getAsString());
     }
 }
