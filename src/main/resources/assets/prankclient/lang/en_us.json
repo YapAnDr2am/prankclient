@@ -31,6 +31,7 @@
   "key.prankclient.module.nohurtcam": "Toggle NoHurtCam",
   "key.prankclient.module.noslowdown": "Toggle NoSlowDown",
   "key.prankclient.module.noweather": "Toggle NoWeather",
+  "key.prankclient.module.perfmode": "Toggle PerfMode",
   "key.prankclient.module.sneak": "Toggle Sneak",
   "key.prankclient.module.speed": "Toggle Speed",
   "key.prankclient.module.spider": "Toggle Spider",

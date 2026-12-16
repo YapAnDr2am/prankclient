@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -80,9 +81,27 @@ public class PrankClient implements ClientModInitializer {
         }
     }
 
+    private static String versionCache;
+
+    /** Версия мода из fabric.mod.json. */
+    public static String version() {
+        if (versionCache == null) {
+            versionCache = FabricLoader.getInstance().getModContainer(MOD_ID)
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString())
+                    .orElse("1.1");
+        }
+        return versionCache;
+    }
+
     /** Читаемое имя клавиши меню. */
     public static String menuKeyName() {
-        switch (menuKeyCode) {
+        return keyName(menuKeyCode);
+    }
+
+    /** Читаемое имя клавиши по коду GLFW. */
+    public static String keyName(int code) {
+        if (code < 0) return "нет";
+        switch (code) {
             case GLFW.GLFW_KEY_RIGHT_SHIFT: return "Right Shift";
             case GLFW.GLFW_KEY_LEFT_SHIFT: return "Left Shift";
             case GLFW.GLFW_KEY_RIGHT_CONTROL: return "Right Ctrl";
@@ -95,13 +114,15 @@ public class PrankClient implements ClientModInitializer {
             case GLFW.GLFW_KEY_DELETE: return "Delete";
             case GLFW.GLFW_KEY_HOME: return "Home";
             case GLFW.GLFW_KEY_END: return "End";
+            case GLFW.GLFW_KEY_SPACE: return "Space";
             default:
+                if (code >= GLFW.GLFW_KEY_F1 && code <= GLFW.GLFW_KEY_F12) return "F" + (code - GLFW.GLFW_KEY_F1 + 1);
                 try {
-                    String n = GLFW.glfwGetKeyName(menuKeyCode, 0);
+                    String n = GLFW.glfwGetKeyName(code, 0);
                     if (n != null) return n.toUpperCase(Locale.ROOT);
                 } catch (Throwable ignored) {
                 }
-                return "Key " + menuKeyCode;
+                return "Key " + code;
         }
     }
 }

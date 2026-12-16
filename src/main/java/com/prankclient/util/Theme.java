@@ -12,13 +12,29 @@ public final class Theme {
     public static final int TEXT = 0xFFFFFFFF;
     public static final int TEXT_DIM = 0xFFA8A8B8;
 
-    private static final int ACCENT_A = 0xFF8B5CF6; // фиолетовый
-    private static final int ACCENT_B = 0xFF22D3EE; // голубой
+    public static final String[] PRESET_NAMES = {"Violet", "Sunset", "Emerald", "Ice", "Crimson", "Candy"};
+    private static final int[][] PRESETS = {
+            {0xFF8B5CF6, 0xFF22D3EE},
+            {0xFFFF7A18, 0xFFFF3D81},
+            {0xFF34D399, 0xFF38BDF8},
+            {0xFF93C5FD, 0xFFE0F2FE},
+            {0xFFEF4444, 0xFFF97316},
+            {0xFFF472B6, 0xFFA78BFA}
+    };
+
+    /** Текущая цветовая тема (индекс в PRESETS) и размер меню (0 мелкий, 1 обычный, 2 крупный). */
+    public static int preset = 0;
+    public static int menuSize = 1;
+    public static final String[] SIZE_NAMES = {"Мелкий", "Обычный", "Крупный"};
+
+    public static void nextPreset() {
+        preset = (preset + 1) % PRESETS.length;
+    }
 
     /** Плавно переливающийся акцентный цвет. offset сдвигает фазу. */
     public static int accent(double offset) {
         double t = (Math.sin(System.currentTimeMillis() / 900.0 + offset) + 1.0) / 2.0;
-        return lerp(ACCENT_A, ACCENT_B, t);
+        return lerp(PRESETS[preset][0], PRESETS[preset][1], t);
     }
 
     public static int lerp(int a, int b, double t) {

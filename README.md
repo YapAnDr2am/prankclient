@@ -1,23 +1,53 @@
-# PrankClient (Fabric 1.21.11)
+# PrankClient
 
-Клиентский мод для аннигиляторства противников
+Клиентский Fabric-мод для Minecraft Java 1.21.11 с меню в стиле чит-клиентов.
+Сделан для розыгрышей и тестов на своём сервере. Работает на ПК и на Android
+через Zalith Launcher 2.
+
+> Мод рассчитан на собственные серверы. На чужих серверах с античитом за него
+> можно получить бан, ответственность на тебе.
 
 ## Модули
-- Fight: KillAura, TriggerBot, BowAimbot, AutoCrystal, AutoClicker, AutoTotem, Criticals, AntiKnockback
-- Movement: Fly, Speed, Sprint, Bhop, Strafe, Spider, Jesus, WaterSpeed, Glide, FastLadder, Sneak, NoSlowDown, InventoryMove
-- Render: Fullbright, ESP, Tracers, NameTags, HUD
-- World: XRay, FreeCam, NoWeather, NoHurtCam
-- Player: AutoRespawn, ChestStealer, NoBadEffects, NoFall, AutoArmor, AutoRefill, AutoFish
-- Misc: Spin, Dance, AntiAFK, AutoWalk
 
-## Управление
-- Меню: клавиша (по умолчанию Right Shift, меняется кнопкой справа сверху в самом меню) или команда `/pc`
-- `/pc toggle fly` - включить/выключить модуль, `/pc reload` - перерисовать чанки (для XRay)
-- Бинд на каждый модуль: Настройки - Управление - PrankClient
-- Настройки сохраняются в config/prankclient.json
+| Категория | Модули |
+|---|---|
+| Fight | Targets, KillAura, TriggerBot, BowAimbot, AutoCrystal, AutoClicker, AutoTotem, Criticals, AntiKnockback |
+| Movement | Fly, Speed, Sprint, Bhop, Strafe, Spider, Jesus, WaterSpeed, Glide, FastLadder, Sneak, NoSlowDown, InventoryMove |
+| Render | Fullbright, ESP, Tracers, NameTags, HUD |
+| World | XRay (руды и лава), FreeCam, NoWeather, NoHurtCam |
+| Player | AutoRespawn, ChestStealer, NoBadEffects, NoFall, AutoArmor, AutoRefill, AutoFish |
+| Misc | Spin, Dance, AntiAFK, AutoWalk, PerfMode |
+
+NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментальные.
+
+## Меню
+
+- Открывается клавишей (по умолчанию Right Shift) или командой `/pc`.
+- Поиск по модулям, прокрутка (тяни пустое место), тап по заголовку сворачивает панель.
+- У каждого модуля в раскрытой части есть строка **Bind**: нажми и затем клавишу (ПКМ снимает бинд).
+- Кнопки сверху: клавиша меню, цветовая тема, размер меню (мелкий, обычный, крупный), редактор HUD.
+- Редактор HUD: вотермарку, координаты и список модулей можно перетащить пальцем.
+- Настройки-списки: ESP (стиль рамок), KillAura (приоритет цели).
+
+## Команды
+
+- `/pc toggle <модуль>` включает и выключает модуль.
+- `/pc targets on|off` режим целей: бить только игроков из списка `/pc target`.
+- `/pc friend|target|ignore add|remove|list <ник>` списки друзей, целей и игнора.
+- `/pc inspect` данные о существе под прицелом (для настройки фильтра NPC).
+- `/pc config save|load|delete|list <имя>` профили настроек модулей.
+
+## Режим производительности
+
+Модуль **PerfMode** одним переключателем снижает частицы, облака, дальность прорисовки и тени.
+Прежние значения возвращаются при выключении.
 
 ## Сборка
-Нужна Java 21: `gradle build` -> jar в build/libs/, либо GitHub Actions (вкладка Actions -> Artifacts).
+
+Нужна Java 21: `gradle build` создаёт jar в `build/libs/`.
+Либо запусти сборку во вкладке Actions: jar будет в Artifacts.
 
 ## Установка
-Fabric Loader 1.21.11 + Fabric API + prankclient-1.0.0.jar в папку mods.
+
+Fabric Loader для 1.21.11, Fabric API и `prankclient-<версия>.jar` в папку `mods`.
+Настройки сохраняются в `config/prankclient.json`.

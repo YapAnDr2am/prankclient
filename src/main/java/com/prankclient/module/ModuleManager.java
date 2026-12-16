@@ -72,6 +72,7 @@ public class ModuleManager {
         all.add(new Dance());
         all.add(new AntiAFK());
         all.add(new AutoWalk());
+        all.add(new PerfMode());
     }
 
     public List<Module> byCategory(Category c) {

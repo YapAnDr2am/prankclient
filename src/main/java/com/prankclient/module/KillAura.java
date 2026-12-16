@@ -16,6 +16,7 @@ public class KillAura extends Module {
     private final BoolSetting rotate = bool("Rotate", true);
     private final BoolSetting onlyCrits = bool("OnlyCrits", false);
     private final BoolSetting skipHurt = bool("SkipHurt", true);
+    private final ModeSetting priority = mode("Priority", 0, "Distance", "Health");
 
     private int readyTicks;
     private int fallTicks;
@@ -50,7 +51,7 @@ public class KillAura extends Module {
 
         if (mc.currentScreen != null || !p.isAlive()) return;
 
-        LivingEntity t = TargetUtil.nearest(mc, range.get(), players.get(), mobs.get(), animals.get());
+        LivingEntity t = TargetUtil.nearest(mc, range.get(), players.get(), mobs.get(), animals.get(), priority.index() == 1);
         if (t == null) return;
 
         if (rotate.get()) TargetUtil.face(p, t);

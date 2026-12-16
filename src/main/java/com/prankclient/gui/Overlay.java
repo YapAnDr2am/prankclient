@@ -93,7 +93,7 @@ public final class Overlay {
 
                 if (espOn && dist <= mm.esp.range.get()
                         && (mm.esp.allLiving.get() || allowed(e, mm.esp.players, mm.esp.mobs, mm.esp.animals))) {
-                    if (drawBox(c, le, pos, w, h, col, mm.esp.health.get(), mm.esp.fill.get())) espCount++;
+                    if (drawBox(c, le, pos, w, h, col, mm.esp.health.get(), mm.esp.fill.get(), mm.esp.style.index())) espCount++;
                 }
 
                 if (tagsOn && allowed(e, mm.nameTags.players, mm.nameTags.mobs, mm.nameTags.animals)
@@ -201,8 +201,20 @@ public final class Overlay {
         c.fill(x2 - t, y1, x2, y2, col);
     }
 
+    /** Рамка только по углам. */
+    private static void corners(DrawContext c, int x1, int y1, int x2, int y2, int len, int t, int col) {
+        c.fill(x1, y1, x1 + len, y1 + t, col);
+        c.fill(x2 - len, y1, x2, y1 + t, col);
+        c.fill(x1, y2 - t, x1 + len, y2, col);
+        c.fill(x2 - len, y2 - t, x2, y2, col);
+        c.fill(x1, y1, x1 + t, y1 + len, col);
+        c.fill(x2 - t, y1, x2, y1 + len, col);
+        c.fill(x1, y2 - len, x1 + t, y2, col);
+        c.fill(x2 - t, y2 - len, x2, y2, col);
+    }
+
     private static boolean drawBox(DrawContext c, LivingEntity le, Vec3d pos, double w, double h, int col,
-                                   boolean health, boolean fill) {
+                                   boolean health, boolean fill, int style) {
         double[] b = projectAabb(pos.x - w / 2, pos.y, pos.z - w / 2, pos.x + w / 2, pos.y + h, pos.z + w / 2);
         if (b == null || offscreen(b)) return false;
 
@@ -211,8 +223,14 @@ public final class Overlay {
         if (y2 - y1 < 4) y2 = y1 + 4;
 
         if (fill) c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x22));
-        frame(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 1, 0xFF000000);
-        frame(c, x1, y1, x2, y2, 2, col);
+        if (style == 1) {
+            int len = Math.max(4, Math.min((x2 - x1) / 3, (y2 - y1) / 3));
+            corners(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, len + 2, 4, 0xFF000000);
+            corners(c, x1, y1, x2, y2, len, 2, col);
+        } else {
+            frame(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 1, 0xFF000000);
+            frame(c, x1, y1, x2, y2, 2, col);
+        }
 
         if (health) {
             double ratio = Math.max(0, Math.min(1, le.getHealth() / Math.max(1f, le.getMaxHealth())));

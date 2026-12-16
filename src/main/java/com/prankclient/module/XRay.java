@@ -14,11 +14,11 @@ import java.util.Map;
  * а gui/Overlay рисует их контуры поверх экрана (работает вместе с Sodium).
  */
 public class XRay extends Module {
-    public static final String[] GROUPS = {"Diamond", "Debris", "Gold", "Iron", "Coal", "Redstone", "Emerald", "Misc"};
+    public static final String[] GROUPS = {"Diamond", "Debris", "Gold", "Iron", "Coal", "Redstone", "Emerald", "Misc", "Lava"};
     public static final int[] COLORS = {
-            0xFF55FFFF, 0xFFC8782D, 0xFFFFD83A, 0xFFD8AF93, 0xFFBBBBBB, 0xFFFF3B3B, 0xFF3BFF6E, 0xFFB47BFF
+            0xFF55FFFF, 0xFFC8782D, 0xFFFFD83A, 0xFFD8AF93, 0xFFBBBBBB, 0xFFFF3B3B, 0xFF3BFF6E, 0xFFB47BFF, 0xFFFF6A00
     };
-    private static final boolean[] DEFAULTS = {true, true, true, false, false, false, true, false};
+    private static final boolean[] DEFAULTS = {true, true, true, false, false, false, true, false, false};
 
     private static final Map<Block, Integer> TYPE_OF = new HashMap<>();
 
@@ -34,6 +34,7 @@ public class XRay extends Module {
         put(4, Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE);
         put(5, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE);
         put(6, Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE);
+        put(8, Blocks.LAVA);
         put(7, Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE, Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE,
                 Blocks.NETHER_QUARTZ_ORE, Blocks.SPAWNER, Blocks.CHEST, Blocks.TRAPPED_CHEST,
                 Blocks.ENDER_CHEST, Blocks.END_PORTAL_FRAME);
@@ -61,7 +62,7 @@ public class XRay extends Module {
     @Override
     public void onTick(MinecraftClient mc) {
         for (int i = 0; i < groups.length; i++) on[i] = groups[i].get();
-        scanner.step(mc, (int) radius.get(), 8000, this::classify);
+        scanner.step(mc, (int) radius.get(), PerfMode.active ? 3000 : 8000, this::classify);
     }
 
     @Override

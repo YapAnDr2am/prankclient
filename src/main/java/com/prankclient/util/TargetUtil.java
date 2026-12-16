@@ -15,11 +15,18 @@ public final class TargetUtil {
     private TargetUtil() {}
 
     public static LivingEntity nearest(MinecraftClient mc, double range, boolean players, boolean mobs, boolean animals) {
+        return nearest(mc, range, players, mobs, animals, false);
+    }
+
+    /** Ближайшая подходящая цель; lowestHealth - выбирать цель с наименьшим здоровьем в радиусе. */
+    public static LivingEntity nearest(MinecraftClient mc, double range, boolean players, boolean mobs,
+                                       boolean animals, boolean lowestHealth) {
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null) return null;
 
         LivingEntity best = null;
-        double bestD = range * range;
+        double bestScore = Double.MAX_VALUE;
+        double maxD = range * range;
         for (Entity e : mc.world.getEntities()) {
             if (e == p || !(e instanceof LivingEntity le) || !le.isAlive()) continue;
             if (e instanceof ArmorStandEntity) continue;
@@ -32,8 +39,10 @@ public final class TargetUtil {
             if (PrankClient.modules != null && !PrankClient.modules.targets.allowsAttack(e)) continue;
 
             double d = p.squaredDistanceTo(e);
-            if (d <= bestD) {
-                bestD = d;
+            if (d > maxD) continue;
+            double score = lowestHealth ? le.getHealth() : d;
+            if (score < bestScore) {
+                bestScore = score;
                 best = le;
             }
         }

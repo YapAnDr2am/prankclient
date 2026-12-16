@@ -10,6 +10,7 @@ public class ESP extends Module {
     public final BoolSetting fill = bool("Fill", true);
     public final BoolSetting counter = bool("Counter", true);
     public final NumberSetting range = number("Range", 96, 16, 256, 8);
+    public final ModeSetting style = mode("Style", 0, "Box", "Corners");
 
     public ESP() {
         super("ESP", "Рамки вокруг игроков и мобов через стены", Category.RENDER);

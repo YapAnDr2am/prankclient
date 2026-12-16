@@ -28,6 +28,7 @@ import java.util.function.Function;
  * /pc toggle <модуль>       включить/выключить модуль (удобно на телефоне)
  * /pc targets on|off        режим целей: бить только игроков из списка целей
  * /pc friend|target|ignore add|remove|list [ник]
+* /pc config save|load|delete|list <имя>   профили настроек модулей
  * /pc inspect               данные о существе под прицелом (помогает настроить фильтр NPC)
  */
 public final class Commands {
@@ -60,11 +61,55 @@ public final class Commands {
                 .then(listCommand("friend", t -> t.friends, "Друзья"))
                 .then(listCommand("target", t -> t.targets, "Цели"))
                 .then(listCommand("ignore", t -> t.ignored, "Игнор"))
+                .then(configCommand())
                 .then(ClientCommandManager.literal("inspect")
                         .executes(ctx -> {
                             inspect(ctx.getSource());
                             return 1;
                         })));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> configCommand() {
+        return ClientCommandManager.literal("config")
+                .then(ClientCommandManager.literal("save")
+                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                .executes(ctx -> {
+                                    String n = StringArgumentType.getString(ctx, "name");
+                                    boolean ok = Config.saveProfile(n);
+                                    ctx.getSource().sendFeedback(Text.literal(ok
+                                            ? "Профиль сохранён: " + n
+                                            : "Имя профиля: буквы, цифры, _ и -, до 24 символов"));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("load")
+                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(Config.listProfiles(), b))
+                                .executes(ctx -> {
+                                    String n = StringArgumentType.getString(ctx, "name");
+                                    boolean ok = Config.loadProfile(n);
+                                    ctx.getSource().sendFeedback(Text.literal(ok
+                                            ? "Профиль загружен: " + n
+                                            : "Профиль не найден: " + n));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("delete")
+                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(Config.listProfiles(), b))
+                                .executes(ctx -> {
+                                    String n = StringArgumentType.getString(ctx, "name");
+                                    boolean ok = Config.deleteProfile(n);
+                                    ctx.getSource().sendFeedback(Text.literal(ok
+                                            ? "Профиль удалён: " + n
+                                            : "Профиль не найден: " + n));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("list")
+                        .executes(ctx -> {
+                            List<String> all = Config.listProfiles();
+                            ctx.getSource().sendFeedback(Text.literal("Профили (" + all.size() + "): "
+                                    + (all.isEmpty() ? "нет" : String.join(", ", all))));
+                            return 1;
+                        }));
     }
 
     private static int setTargetsOnly(FabricClientCommandSource src, boolean on) {

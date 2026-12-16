@@ -5,45 +5,72 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.prankclient.gui.HudLayout;
 import com.prankclient.gui.Toasts;
 import com.prankclient.module.BoolSetting;
+import com.prankclient.module.ModeSetting;
 import com.prankclient.module.Module;
 import com.prankclient.module.NumberSetting;
 import com.prankclient.module.Targets;
+import com.prankclient.util.Theme;
 import net.fabricmc.loader.api.FabricLoader;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
-/** Сохраняет настройки модулей в config/prankclient.json */
+/**
+ * Основной конфиг: config/prankclient.json.
+ * Профили настроек модулей: config/prankclient/<имя>.json (команда /pc config).
+ */
 public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private Config() {}
 
-    private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("prankclient.json");
+    private static Path dir() {
+        return FabricLoader.getInstance().getConfigDir();
     }
+
+    private static Path file() {
+        return dir().resolve("prankclient.json");
+    }
+
+    private static Path profileDir() {
+        return dir().resolve("prankclient");
+    }
+
+    // ---------- основной конфиг ----------
 
     public static void save() {
         if (PrankClient.modules == null) return;
         try {
-            JsonObject root = new JsonObject();
+            JsonObject root = writeModules(true);
             root.addProperty("_menuKey", PrankClient.menuKeyCode);
-            for (Module m : PrankClient.modules.all) {
-                JsonObject o = new JsonObject();
-                if (m.persistEnabled) o.addProperty("enabled", m.isEnabled());
-                for (NumberSetting s : m.settings) o.addProperty(s.name, s.get());
-                for (BoolSetting b : m.bools) o.addProperty(b.name, b.get());
-                root.add(m.name, o);
-            }
+            root.addProperty("_theme", Theme.preset);
+            root.addProperty("_menuSize", Theme.menuSize);
+
+            JsonObject hud = new JsonObject();
+            hud.addProperty("wmX", HudLayout.wmX);
+            hud.addProperty("wmY", HudLayout.wmY);
+            hud.addProperty("infoX", HudLayout.infoX);
+            hud.addProperty("infoY", HudLayout.infoY);
+            hud.addProperty("listRight", HudLayout.listRight);
+            hud.addProperty("listY", HudLayout.listY);
+            root.add("_hud", hud);
+
             Targets t = PrankClient.modules.targets;
             JsonObject lists = new JsonObject();
             lists.add("friends", toArray(t.friends));
             lists.add("targets", toArray(t.targets));
             lists.add("ignored", toArray(t.ignored));
             root.add("_lists", lists);
+
             Files.writeString(file(), GSON.toJson(root));
         } catch (Exception e) {
             System.err.println("[PrankClient] не удалось сохранить настройки: " + e);
@@ -57,7 +84,21 @@ public final class Config {
         Toasts.muted = true;
         try {
             JsonObject root = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
+
             if (root.has("_menuKey")) PrankClient.setMenuKey(root.get("_menuKey").getAsInt(), false);
+            if (root.has("_theme")) Theme.preset = Math.max(0, Math.min(Theme.PRESET_NAMES.length - 1, root.get("_theme").getAsInt()));
+            if (root.has("_menuSize")) Theme.menuSize = Math.max(0, Math.min(2, root.get("_menuSize").getAsInt()));
+
+            if (root.has("_hud")) {
+                JsonObject h = root.getAsJsonObject("_hud");
+                HudLayout.wmX = intOr(h, "wmX", HudLayout.wmX);
+                HudLayout.wmY = intOr(h, "wmY", HudLayout.wmY);
+                HudLayout.infoX = intOr(h, "infoX", HudLayout.infoX);
+                HudLayout.infoY = intOr(h, "infoY", HudLayout.infoY);
+                HudLayout.listRight = intOr(h, "listRight", HudLayout.listRight);
+                HudLayout.listY = intOr(h, "listY", HudLayout.listY);
+            }
+
             if (root.has("_lists")) {
                 JsonObject lists = root.getAsJsonObject("_lists");
                 Targets t = PrankClient.modules.targets;
@@ -65,25 +106,121 @@ public final class Config {
                 fill(t.targets, lists, "targets");
                 fill(t.ignored, lists, "ignored");
             }
-            for (Module m : PrankClient.modules.all) {
-                if (!root.has(m.name)) continue;
-                JsonObject o = root.getAsJsonObject(m.name);
-                for (NumberSetting s : m.settings) {
-                    if (o.has(s.name)) s.set(o.get(s.name).getAsDouble());
-                }
-                for (BoolSetting b : m.bools) {
-                    if (o.has(b.name)) {
-                        b.set(o.get(b.name).getAsBoolean());
-                        b.anim = b.get() ? 1f : 0f;
-                    }
-                }
-                if (m.persistEnabled && o.has("enabled")) m.setEnabled(o.get("enabled").getAsBoolean());
-            }
+
+            readModules(root, true);
         } catch (Exception e) {
             System.err.println("[PrankClient] не удалось загрузить настройки: " + e);
         } finally {
             Toasts.muted = false;
         }
+    }
+
+    // ---------- профили ----------
+
+    /** Допустимое имя профиля: буквы, цифры, _ и -, до 24 символов. Иначе null. */
+    public static String cleanName(String name) {
+        if (name == null || !name.matches("[A-Za-z0-9_-]{1,24}")) return null;
+        return name;
+    }
+
+    public static boolean saveProfile(String name) {
+        String n = cleanName(name);
+        if (n == null || PrankClient.modules == null) return false;
+        try {
+            Files.createDirectories(profileDir());
+            JsonObject root = new JsonObject();
+            root.add("modules", writeModules(false));
+            Files.writeString(profileDir().resolve(n + ".json"), GSON.toJson(root));
+            return true;
+        } catch (Exception e) {
+            System.err.println("[PrankClient] не удалось сохранить профиль: " + e);
+            return false;
+        }
+    }
+
+    public static boolean loadProfile(String name) {
+        String n = cleanName(name);
+        if (n == null || PrankClient.modules == null) return false;
+        Path f = profileDir().resolve(n + ".json");
+        if (!Files.exists(f)) return false;
+        Toasts.muted = true;
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
+            readModules(root.getAsJsonObject("modules"), false);
+            save();
+            return true;
+        } catch (Exception e) {
+            System.err.println("[PrankClient] не удалось загрузить профиль: " + e);
+            return false;
+        } finally {
+            Toasts.muted = false;
+        }
+    }
+
+    public static boolean deleteProfile(String name) {
+        String n = cleanName(name);
+        if (n == null) return false;
+        try {
+            return Files.deleteIfExists(profileDir().resolve(n + ".json"));
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    public static List<String> listProfiles() {
+        List<String> out = new ArrayList<>();
+        Path d = profileDir();
+        if (!Files.isDirectory(d)) return out;
+        try (Stream<Path> s = Files.list(d)) {
+            s.forEach(p -> {
+                String fn = p.getFileName().toString();
+                if (fn.endsWith(".json")) out.add(fn.substring(0, fn.length() - 5));
+            });
+        } catch (IOException ignored) {
+        }
+        Collections.sort(out);
+        return out;
+    }
+
+    // ---------- сериализация модулей ----------
+
+    private static JsonObject writeModules(boolean binds) {
+        JsonObject root = new JsonObject();
+        for (Module m : PrankClient.modules.all) {
+            JsonObject o = new JsonObject();
+            if (m.persistEnabled) o.addProperty("enabled", m.isEnabled());
+            for (NumberSetting s : m.settings) o.addProperty(s.name, s.get());
+            for (BoolSetting b : m.bools) o.addProperty(b.name, b.get());
+            for (ModeSetting ms : m.modes) o.addProperty("mode." + ms.name, ms.index());
+            if (binds) o.addProperty("bind", m.bindCode);
+            root.add(m.name, o);
+        }
+        return root;
+    }
+
+    private static void readModules(JsonObject src, boolean binds) {
+        for (Module m : PrankClient.modules.all) {
+            if (!src.has(m.name)) continue;
+            JsonObject o = src.getAsJsonObject(m.name);
+            for (NumberSetting s : m.settings) {
+                if (o.has(s.name)) s.set(o.get(s.name).getAsDouble());
+            }
+            for (BoolSetting b : m.bools) {
+                if (o.has(b.name)) {
+                    b.set(o.get(b.name).getAsBoolean());
+                    b.anim = b.get() ? 1f : 0f;
+                }
+            }
+            for (ModeSetting ms : m.modes) {
+                if (o.has("mode." + ms.name)) ms.set(o.get("mode." + ms.name).getAsInt());
+            }
+            if (binds && o.has("bind")) m.setBind(o.get("bind").getAsInt());
+            if (m.persistEnabled && o.has("enabled")) m.setEnabled(o.get("enabled").getAsBoolean());
+        }
+    }
+
+    private static int intOr(JsonObject o, String key, int def) {
+        return o.has(key) ? o.get(key).getAsInt() : def;
     }
 
     private static JsonArray toArray(Set<String> set) {
