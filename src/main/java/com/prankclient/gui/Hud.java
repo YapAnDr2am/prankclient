@@ -93,7 +93,6 @@ public final class Hud {
         }
         int bw = maxW + 14;
         setBounds(2, right - bw, ly, bw, Math.max(11, cy - ly));
-                TargetHud.render(c, mc, tr, preview);
         
     }
 
