@@ -123,10 +123,7 @@ public class AttackAura extends Module {
         if (onlyCrits.isEnabled()) {
             boolean canCrit = CritUtil.canCrit(mc);
             if (!canCrit) {
-                if (smartCrits.isEnabled() && mc.player.isOnGround() && !mc.options.jumpKey.isPressed()) {
-                    return true;
-                }
-                return false;
+                return smartCrits.isEnabled() && mc.player.isOnGround() && !mc.options.jumpKey.isPressed();
             }
         }
 
@@ -166,4 +163,4 @@ public class AttackAura extends Module {
     public boolean isRotating() {
         return isEnabled() && hasServerRotation && target != null;
     }
-    }
+            }
