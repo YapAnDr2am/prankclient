@@ -70,6 +70,7 @@ public final class Config {
             lists.add("targets", toArray(t.targets));
             lists.add("ignored", toArray(t.ignored));
             root.add("_lists", lists);
+            root.add("_blocks", toArray(PrankClient.modules.blockEsp.ids));
 
             Files.writeString(file(), GSON.toJson(root));
         } catch (Exception e) {
@@ -105,6 +106,11 @@ public final class Config {
                 fill(t.friends, lists, "friends");
                 fill(t.targets, lists, "targets");
                 fill(t.ignored, lists, "ignored");
+            }
+
+            if (root.has("_blocks")) {
+                fill(PrankClient.modules.blockEsp.ids, root, "_blocks");
+                PrankClient.modules.blockEsp.rebuild();
             }
 
             readModules(root, true);

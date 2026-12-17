@@ -3,27 +3,36 @@ package com.prankclient.gui;
 import com.prankclient.PrankClient;
 import com.prankclient.module.BoolSetting;
 import com.prankclient.module.ModuleManager;
+import com.prankclient.module.StorageESP;
+import com.prankclient.module.Trajectories;
 import com.prankclient.module.XRay;
 import com.prankclient.util.BlockScanner;
 import com.prankclient.util.Theme;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
 import java.util.Locale;
 
 /**
- * ESP, Tracers, NameTags и XRay. Рисуются поверх экрана: мировые координаты
- * переводятся в экранные собственной проекцией (камера от первого лица или FreeCam).
+ * ESP, Tracers, NameTags, ItemESP, XRay, BlockESP, StorageESP и Trajectories.
+ * Рисуются поверх экрана: мировые координаты переводятся в экранные собственной проекцией
+ * (камера от первого лица или FreeCam).
  */
 public final class Overlay {
     private Overlay() {}
@@ -39,7 +48,11 @@ public final class Overlay {
         boolean tracersOn = mm.tracers.isEnabled();
         boolean tagsOn = mm.nameTags.isEnabled();
         boolean xrayOn = mm.xray.isEnabled();
-        if (!espOn && !tracersOn && !tagsOn && !xrayOn) return;
+        boolean blockOn = mm.blockEsp.isEnabled();
+        boolean storageOn = mm.storageEsp.isEnabled();
+        boolean itemOn = mm.itemEsp.isEnabled();
+        boolean trajOn = mm.trajectories.isEnabled();
+        if (!espOn && !tracersOn && !tagsOn && !xrayOn && !blockOn && !storageOn && !itemOn && !trajOn) return;
 
         ClientPlayerEntity self = mc.player;
         if (self == null || mc.world == null) return;
@@ -66,8 +79,25 @@ public final class Overlay {
         TextRenderer tr = mc.textRenderer;
         int espCount = 0;
 
-        if (xrayOn) renderXray(c, mm.xray);
+        // блоки
+        if (xrayOn) {
+            XRay x = mm.xray;
+            drawHits(c, x.scanner.hits(), XRay.COLORS, (int) x.limit.get(), x.fill.get(), x.tracers.get());
+        }
+        if (storageOn) {
+            StorageESP s = mm.storageEsp;
+            drawHits(c, s.scanner.hits(), StorageESP.COLORS, (int) s.limit.get(), s.fill.get(), s.tracers.get());
+        }
+        if (blockOn) {
+            var b = mm.blockEsp;
+            drawHits(c, b.scanner.hits(), b.colors(), (int) b.limit.get(), b.fill.get(), b.tracers.get());
+            if (b.ids.isEmpty()) {
+                String t = "BlockESP: список пуст, добавь блок: /pc block add <блок>";
+                c.drawTextWithShadow(tr, t, (int) (sw / 2) - tr.getWidth(t) / 2, 18, 0xFFFFE066);
+            }
+        }
 
+        // существа
         if (espOn || tracersOn || tagsOn) {
             for (Entity e : mc.world.getEntities()) {
                 if (!(e instanceof LivingEntity le) || !le.isAlive()) continue;
@@ -93,7 +123,9 @@ public final class Overlay {
 
                 if (espOn && dist <= mm.esp.range.get()
                         && (mm.esp.allLiving.get() || allowed(e, mm.esp.players, mm.esp.mobs, mm.esp.animals))) {
-                    if (drawBox(c, le, pos, w, h, col, mm.esp.health.get(), mm.esp.fill.get(), mm.esp.style.index())) espCount++;
+                    if (drawBox(c, le, pos, w, h, col, mm.esp.health.get(), mm.esp.fill.get(), mm.esp.style.index())) {
+                        espCount++;
+                    }
                 }
 
                 if (tagsOn && allowed(e, mm.nameTags.players, mm.nameTags.mobs, mm.nameTags.animals)
@@ -102,6 +134,9 @@ public final class Overlay {
                 }
             }
         }
+
+        if (itemOn) renderItems(c, tr, mc, mm, cam, td);
+        if (trajOn) renderTrajectory(c, tr, mc, self, mm.trajectories);
 
         if (espOn && mm.esp.counter.get()) {
             String t = "ESP: " + espCount;
@@ -259,9 +294,9 @@ public final class Overlay {
         c.drawTextWithShadow(tr, text, x, y, Theme.lerp(0xFFFF5555, 0xFFFFFFFF, ratio));
     }
 
-    private static void renderXray(DrawContext c, XRay x) {
-        List<BlockScanner.Hit> hits = x.scanner.hits();
-        int cap = (int) x.limit.get();
+    /** Рамки найденных блоков (XRay, BlockESP, StorageESP). */
+    private static void drawHits(DrawContext c, List<BlockScanner.Hit> hits, int[] colors, int cap,
+                                 boolean fill, boolean tracers) {
         int drawn = 0;
         int traced = 0;
         for (BlockScanner.Hit h : hits) {
@@ -273,15 +308,120 @@ public final class Overlay {
             int x1 = (int) b[0], y1 = (int) b[1], x2 = (int) b[2], y2 = (int) b[3];
             if (x2 - x1 < 4) x2 = x1 + 4;
             if (y2 - y1 < 4) y2 = y1 + 4;
-            int col = XRay.COLORS[h.type];
+            int col = colors[Math.min(h.type, colors.length - 1)];
 
-            if (x.fill.get()) c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x30));
+            if (fill) c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x30));
             frame(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 1, 0xFF000000);
             frame(c, x1, y1, x2, y2, 1, col);
 
-            if (x.tracers.get() && traced < 12) {
+            if (tracers && traced < 12) {
                 traced++;
                 line(c, (int) (sw / 2), (int) sh, (x1 + x2) / 2, (y1 + y2) / 2, col);
+            }
+        }
+    }
+
+    private static void renderItems(DrawContext c, TextRenderer tr, MinecraftClient mc, ModuleManager mm,
+                                    Entity cam, float td) {
+        var m = mm.itemEsp;
+        int drawn = 0;
+        for (Entity e : mc.world.getEntities()) {
+            if (drawn >= 200) break;
+            if (!(e instanceof ItemEntity ie)) continue;
+            if (Math.sqrt(cam.squaredDistanceTo(e)) > m.range.get()) continue;
+
+            Vec3d pos = ie.getLerpedPos(td);
+            double[] b = projectAabb(pos.x - 0.2, pos.y, pos.z - 0.2, pos.x + 0.2, pos.y + 0.4, pos.z + 0.2);
+            if (b == null || offscreen(b)) continue;
+            drawn++;
+
+            int x1 = (int) b[0], y1 = (int) b[1], x2 = (int) b[2], y2 = (int) b[3];
+            if (x2 - x1 < 5) x2 = x1 + 5;
+            if (y2 - y1 < 5) y2 = y1 + 5;
+            int col = 0xFFFFD83A;
+            if (m.fill.get()) c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x30));
+            frame(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 1, 0xFF000000);
+            frame(c, x1, y1, x2, y2, 1, col);
+
+            if (m.names.get()) {
+                ItemStack st = ie.getStack();
+                String label = st.getName().getString() + (st.getCount() > 1 ? " x" + st.getCount() : "");
+                int tw = tr.getWidth(label);
+                int tx = (x1 + x2) / 2 - tw / 2;
+                int ty = y1 - 12;
+                Theme.roundRect(c, tx - 3, ty - 2, tx + tw + 3, ty + 10, 0xAA101018);
+                c.drawTextWithShadow(tr, label, tx, ty, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    private static double pullOf(int useTicks) {
+        double pull = useTicks / 20.0;
+        pull = (pull * pull + pull * 2.0) / 3.0;
+        return Math.min(1.0, pull);
+    }
+
+    /** Траектория снаряда из руки: лук, арбалет, трезубец, жемчуг, снежок, яйцо, зелья. */
+    private static void renderTrajectory(DrawContext c, TextRenderer tr, MinecraftClient mc,
+                                         ClientPlayerEntity self, Trajectories t) {
+        ItemStack held = self.getMainHandStack();
+        double speed;
+        double gravity = 0.05;
+        if (held.isOf(Items.BOW)) {
+            double pull = self.isUsingItem() ? pullOf(self.getItemUseTime()) : 1.0;
+            if (pull < 0.1) return;
+            speed = pull * 3.0;
+        } else if (held.isOf(Items.CROSSBOW)) {
+            speed = 3.15;
+        } else if (held.isOf(Items.TRIDENT)) {
+            speed = 2.5;
+        } else if (held.isOf(Items.ENDER_PEARL) || held.isOf(Items.SNOWBALL) || held.isOf(Items.EGG)) {
+            speed = 1.5;
+            gravity = 0.03;
+        } else if (held.isOf(Items.SPLASH_POTION) || held.isOf(Items.LINGERING_POTION)) {
+            speed = 0.5;
+        } else {
+            return;
+        }
+
+        double yaw = Math.toRadians(self.getYaw());
+        double pitch = Math.toRadians(self.getPitch());
+        Vec3d vel = new Vec3d(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+                .multiply(speed);
+        Vec3d pos = self.getEyePos().subtract(0, 0.1, 0);
+        Vec3d start = pos;
+        ClientWorld w = mc.world;
+
+        boolean hit = false;
+        int steps = (int) t.steps.get();
+        for (int i = 0; i < steps; i++) {
+            Vec3d next = pos.add(vel);
+            BlockPos bp = BlockPos.ofFloored(next.x, next.y, next.z);
+            BlockState bs = w.getBlockState(bp);
+            boolean solid = !bs.getCollisionShape(w, bp).isEmpty();
+
+            double[] a = project(pos);
+            double[] b = project(next);
+            if (a != null && b != null) line(c, (int) a[0], (int) a[1], (int) b[0], (int) b[1], 0xCCFFFFFF);
+
+            pos = next;
+            if (solid) {
+                hit = true;
+                break;
+            }
+            vel = vel.multiply(0.99).subtract(0, gravity, 0);
+            if (pos.y < w.getBottomY()) break;
+        }
+
+        if (t.landing.get()) {
+            double[] m = project(pos);
+            if (m != null) {
+                int col = hit ? 0xFFFF5555 : 0xFF55FF55;
+                int x = (int) m[0], y = (int) m[1];
+                frame(c, x - 4, y - 4, x + 4, y + 4, 1, 0xFF000000);
+                frame(c, x - 3, y - 3, x + 3, y + 3, 2, col);
+                String label = String.format(Locale.ROOT, "%.0fm", start.distanceTo(pos));
+                c.drawTextWithShadow(tr, label, x + 7, y - 4, col);
             }
         }
     }

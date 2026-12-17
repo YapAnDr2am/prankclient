@@ -11,11 +11,11 @@
 
 | Категория | Модули |
 |---|---|
-| Fight | Targets, KillAura, TriggerBot, BowAimbot, AutoCrystal, AutoClicker, AutoTotem, Criticals, AntiKnockback |
-| Movement | Fly, Speed, Sprint, Bhop, Strafe, Spider, Jesus, WaterSpeed, Glide, FastLadder, Sneak, NoSlowDown, InventoryMove |
-| Render | Fullbright, ESP, Tracers, NameTags, HUD |
-| World | XRay (руды и лава), FreeCam, NoWeather, NoHurtCam |
-| Player | AutoRespawn, ChestStealer, NoBadEffects, NoFall, AutoArmor, AutoRefill, AutoFish |
+| Fight | Targets, KillAura, TriggerBot, BowAimbot, AutoCrystal, AutoClicker, AutoTotem, AutoPot, AutoWeapon, AutoBlock, WTap, Criticals, AntiKnockback |
+| Movement | Fly, Speed, Sprint, Bhop, Strafe, Spider, Jesus, WaterSpeed, Glide, FastLadder, Sneak, NoSlowDown, InventoryMove, HighJump, LongJump, AntiVoid |
+| Render | Fullbright, ESP, Tracers, NameTags, BlockESP, StorageESP, ItemESP, Trajectories, HUD |
+| World | XRay (руды и лава), FreeCam, NoWeather, NoHurtCam, Scaffold, Nuker, AutoTool |
+| Player | AutoRespawn, ChestStealer, NoBadEffects, NoFall, AutoArmor, AutoRefill, AutoFish, AutoEat, AutoChorus, AutoSort |
 | Misc | Spin, Dance, AntiAFK, AutoWalk, PerfMode |
 
 NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментальные.
@@ -36,6 +36,7 @@ NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментал
 - `/pc friend|target|ignore add|remove|list <ник>` списки друзей, целей и игнора.
 - `/pc inspect` данные о существе под прицелом (для настройки фильтра NPC).
 - `/pc config save|load|delete|list <имя>` профили настроек модулей.
+- `/pc block add|remove|list <блок>` список блоков для BlockESP (например, `diamond_block`).
 
 ## Режим производительности
 

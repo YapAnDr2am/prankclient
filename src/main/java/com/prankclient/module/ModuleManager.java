@@ -1,5 +1,6 @@
 package com.prankclient.module;
 
+import com.prankclient.util.EatUtil;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
@@ -22,6 +23,12 @@ public class ModuleManager {
     public final NoWeather noWeather = new NoWeather();
     public final NoHurtCam noHurtCam = new NoHurtCam();
     public final NoSlowDown noSlow = new NoSlowDown();
+    public final AutoWeapon autoWeapon = new AutoWeapon();
+    public final WTap wtap = new WTap();
+    public final BlockESP blockEsp = new BlockESP();
+    public final StorageESP storageEsp = new StorageESP();
+    public final ItemESP itemEsp = new ItemESP();
+    public final Trajectories trajectories = new Trajectories();
 
     public ModuleManager() {
         // Fight
@@ -34,6 +41,10 @@ public class ModuleManager {
         all.add(new AutoTotem());
         all.add(criticals);
         all.add(velocity);
+        all.add(new AutoPot());
+        all.add(autoWeapon);
+        all.add(new AutoBlock());
+        all.add(wtap);
         // Movement
         all.add(new Fly());
         all.add(new Speed());
@@ -48,17 +59,27 @@ public class ModuleManager {
         all.add(new Sneak());
         all.add(noSlow);
         all.add(new InventoryMove());
+        all.add(new HighJump());
+        all.add(new LongJump());
+        all.add(new AntiVoid());
         // Render
         all.add(new Fullbright());
         all.add(esp);
         all.add(tracers);
         all.add(nameTags);
+        all.add(blockEsp);
+        all.add(storageEsp);
+        all.add(itemEsp);
+        all.add(trajectories);
         all.add(hud);
         // World
         all.add(xray);
         all.add(freeCam);
         all.add(noWeather);
         all.add(noHurtCam);
+        all.add(new Scaffold());
+        all.add(new Nuker());
+        all.add(new AutoTool());
         // Player
         all.add(new AutoRespawn());
         all.add(new ChestStealer());
@@ -67,6 +88,9 @@ public class ModuleManager {
         all.add(new AutoArmor());
         all.add(new AutoRefill());
         all.add(new AutoFish());
+        all.add(new AutoEat());
+        all.add(new AutoChorus());
+        all.add(new AutoSort());
         // Misc
         all.add(new Spin());
         all.add(new Dance());
@@ -87,6 +111,7 @@ public class ModuleManager {
     }
 
     public void tick(MinecraftClient mc) {
+        EatUtil.tick(mc, mc.player);
         for (Module m : all) {
             if (m.isEnabled()) m.onTick(mc);
         }

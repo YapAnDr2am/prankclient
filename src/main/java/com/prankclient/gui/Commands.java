@@ -13,6 +13,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.command.CommandSource;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
 
@@ -62,11 +64,61 @@ public final class Commands {
                 .then(listCommand("target", t -> t.targets, "Цели"))
                 .then(listCommand("ignore", t -> t.ignored, "Игнор"))
                 .then(configCommand())
+                .then(blockCommand())
                 .then(ClientCommandManager.literal("inspect")
                         .executes(ctx -> {
                             inspect(ctx.getSource());
                             return 1;
                         })));
+    }
+
+    private static List<String> blockNames() {
+        List<String> out = new ArrayList<>();
+        for (Identifier id : Registries.BLOCK.getIds()) {
+            if ("minecraft".equals(id.getNamespace())) out.add(id.getPath());
+        }
+        return out;
+    }
+
+    private static List<String> espBlockNames() {
+        List<String> out = new ArrayList<>();
+        for (String s : PrankClient.modules.blockEsp.ids) out.add(s.startsWith("minecraft:") ? s.substring(10) : s);
+        return out;
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> blockCommand() {
+        return ClientCommandManager.literal("block")
+                .then(ClientCommandManager.literal("add")
+                        .then(ClientCommandManager.argument("id", StringArgumentType.word())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(blockNames(), b))
+                                .executes(ctx -> {
+                                    String id = StringArgumentType.getString(ctx, "id");
+                                    boolean ok = PrankClient.modules.blockEsp.add(id);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal(ok
+                                            ? "BlockESP: добавлен " + id
+                                            : "Нет такого блока: " + id));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("remove")
+                        .then(ClientCommandManager.argument("id", StringArgumentType.word())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(espBlockNames(), b))
+                                .executes(ctx -> {
+                                    String id = StringArgumentType.getString(ctx, "id");
+                                    boolean ok = PrankClient.modules.blockEsp.remove(id);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal(ok
+                                            ? "BlockESP: убран " + id
+                                            : "В списке нет: " + id));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("list")
+                        .executes(ctx -> {
+                            List<String> all = espBlockNames();
+                            ctx.getSource().sendFeedback(Text.literal("BlockESP (" + all.size() + "): "
+                                    + (all.isEmpty() ? "пусто" : String.join(", ", all))));
+                            return 1;
+                        }));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> configCommand() {

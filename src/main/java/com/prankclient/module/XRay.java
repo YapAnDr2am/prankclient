@@ -54,6 +54,12 @@ public class XRay extends Module {
         for (int i = 0; i < GROUPS.length; i++) groups[i] = bool(GROUPS[i], DEFAULTS[i]);
     }
 
+    /** Руда (алмаз, незерит, золото, железо, уголь, редстоун, изумруд). */
+    public static boolean isOre(Block b) {
+        Integer g = TYPE_OF.get(b);
+        return g != null && g <= 6;
+    }
+
     private int classify(BlockState state) {
         Integer g = TYPE_OF.get(state.getBlock());
         return (g != null && on[g]) ? g : -1;
