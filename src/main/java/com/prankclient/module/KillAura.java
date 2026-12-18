@@ -2,6 +2,7 @@ package com.prankclient.module;
 
 import com.prankclient.util.AttackUtil;
 import com.prankclient.util.TargetUtil;
+import com.prankclient.util.EatUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.LivingEntity;
@@ -49,7 +50,7 @@ public class KillAura extends Module {
         if (!p.isOnGround() && p.getVelocity().y < 0) fallTicks++;
         else fallTicks = 0;
 
-        if (mc.currentScreen != null || !p.isAlive()) return;
+        if (mc.currentScreen != null || !p.isAlive() || EatUtil.busy()) return;
 
         LivingEntity t = TargetUtil.nearest(mc, range.get(), players.get(), mobs.get(), animals.get(), priority.index() == 1);
         if (t == null) return;

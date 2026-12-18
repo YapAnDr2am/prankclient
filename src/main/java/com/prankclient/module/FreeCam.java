@@ -2,19 +2,18 @@ package com.prankclient.module;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Свободная камера: камера отделяется от игрока, а сам игрок стоит на месте.
- * Управление - обычные клавиши движения, вверх - прыжок, вниз - присед.
+ * Свободная камера: сама позиция и поворот камеры подменяются в CameraMixin, а игрок
+ * (и его сетевые пакеты) остаются обычными - просто стоит на месте. Никакого фейкового
+ * игрока и телепортов, поэтому камера не дёргается и сервер не кикает за рассинхрон.
  */
 public class FreeCam extends Module {
     private final NumberSetting speed = number("Speed", 1.0, 0.2, 5.0, 0.1);
 
-    private OtherClientPlayerEntity cam;
     private Vec3d savedPos = Vec3d.ZERO;
     private Vec3d camPos = Vec3d.ZERO;
     private boolean fwd, back, left, right, up, down;
@@ -25,21 +24,24 @@ public class FreeCam extends Module {
         persistEnabled = false;
     }
 
-    private void start(MinecraftClient mc) {
+    public Vec3d camPos() {
+        return camPos;
+    }
+
+    @Override
+    protected void onEnable() {
+        MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
-        cam = new OtherClientPlayerEntity(mc.world, p.getGameProfile());
+        if (p == null) return;
         savedPos = new Vec3d(p.getX(), p.getY(), p.getZ());
-        camPos = p.getEyePos();
-        cam.refreshPositionAndAngles(camPos.x, camPos.y - 1.62, camPos.z, p.getYaw(), p.getPitch());
-        mc.setCameraEntity(cam);
+        camPos = p.getCameraPosVec(1.0f);
         lastNs = System.nanoTime();
     }
 
     @Override
     public void onTick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
-        if (p == null || mc.world == null) return;
-        if (cam == null) start(mc);
+        if (p == null) return;
 
         GameOptions o = mc.options;
         if (mc.currentScreen == null) {
@@ -69,9 +71,9 @@ public class FreeCam extends Module {
         p.setVelocity(Vec3d.ZERO);
     }
 
-    /** Вызывается каждый кадр из HUD: плавное движение камеры. */
+    /** Вызывается каждый кадр из HUD: плавное движение камеры (реальное время, без рывков). */
     public void frame(MinecraftClient mc) {
-        if (!isEnabled() || cam == null || mc.player == null) return;
+        if (!isEnabled() || mc.player == null) return;
         long now = System.nanoTime();
         double dt = Math.min(0.1, (now - lastNs) / 1.0e9);
         lastNs = now;
@@ -93,13 +95,10 @@ public class FreeCam extends Module {
         if (mv.lengthSquared() > 0) {
             camPos = camPos.add(mv.normalize().multiply(speed.get() * 10.0 * dt));
         }
-        cam.refreshPositionAndAngles(camPos.x, camPos.y - 1.62, camPos.z, yaw, pitch);
     }
 
     @Override
     protected void onDisable() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player != null) mc.setCameraEntity(mc.player);
-        cam = null;
+        // камера и так возвращается на игрока сама: CameraMixin больше её не подменяет
     }
 }

@@ -22,6 +22,8 @@ public class ModuleManager {
     public final FreeCam freeCam = new FreeCam();
     public final XRay xray = new XRay();
     public final NoWeather noWeather = new NoWeather();
+    public final NoFog noFog = new NoFog();
+    public final FreeLook freeLook = new FreeLook();
     public final NoHurtCam noHurtCam = new NoHurtCam();
     public final NoSlowDown noSlow = new NoSlowDown();
     public final AutoWeapon autoWeapon = new AutoWeapon();
@@ -44,6 +46,7 @@ public class ModuleManager {
     public final HitEffects hitEffects = new HitEffects();
     public final ChatFilter chatFilter = new ChatFilter();
     public final ChatTime chatTime = new ChatTime();
+    public final AutoMessage autoMessage = new AutoMessage();
 
     public ModuleManager() {
         // Fight
@@ -108,6 +111,9 @@ public class ModuleManager {
         all.add(xray);
         all.add(freeCam);
         all.add(noWeather);
+        all.add(noFog);
+        all.add(freeLook);
+        all.add(new AutoFirework());
         all.add(noHurtCam);
         all.add(new Scaffold());
         all.add(new Nuker());
@@ -132,6 +138,7 @@ public class ModuleManager {
         all.add(chatFilter);
         all.add(chatTime);
         all.add(new PlayerAlert());
+        all.add(autoMessage);
     }
 
     public List<Module> byCategory(Category c) {

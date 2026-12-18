@@ -9,6 +9,11 @@ public final class EatUtil {
     private EatUtil() {}
 
     public static boolean eating;
+
+    /** true, пока выбран слот с едой/зельем/хорусом: боевые модули на это время не бьют. */
+    public static boolean busy() {
+        return eating;
+    }
     private static int prevSlot = -1;
     private static int ticks;
 

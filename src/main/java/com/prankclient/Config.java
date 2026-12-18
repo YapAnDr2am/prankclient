@@ -80,6 +80,9 @@ public final class Config {
             }
             root.add("_waypoints", wps);
             root.add("_chat", toArray(PrankClient.modules.chatFilter.words));
+            JsonArray am = new JsonArray();
+            for (String m : PrankClient.modules.autoMessage.messages) am.add(m);
+            root.add("_automsg", am);
 
             Targets t = PrankClient.modules.targets;
             JsonObject lists = new JsonObject();
@@ -134,6 +137,10 @@ public final class Config {
                 }
             }
             if (root.has("_chat")) fill(PrankClient.modules.chatFilter.words, root, "_chat");
+            if (root.has("_automsg")) {
+                PrankClient.modules.autoMessage.messages.clear();
+                for (var el : root.getAsJsonArray("_automsg")) PrankClient.modules.autoMessage.messages.add(el.getAsString());
+            }
 
             if (root.has("_lists")) {
                 JsonObject lists = root.getAsJsonObject("_lists");

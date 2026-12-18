@@ -1,6 +1,7 @@
 package com.prankclient.module;
 
 import com.prankclient.PrankClient;
+import com.prankclient.util.EatUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.Hand;
@@ -23,7 +24,7 @@ public class AutoClicker extends Module {
     @Override
     public void onTick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
-        if (p == null || mc.interactionManager == null || mc.currentScreen != null || !p.isAlive()) return;
+        if (p == null || mc.interactionManager == null || mc.currentScreen != null || !p.isAlive() || EatUtil.busy()) return;
         if (cd > 0) {
             cd--;
             return;

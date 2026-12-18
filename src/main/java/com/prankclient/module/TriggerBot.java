@@ -2,6 +2,7 @@ package com.prankclient.module;
 
 import com.prankclient.PrankClient;
 import com.prankclient.util.AttackUtil;
+import com.prankclient.util.EatUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.Entity;
@@ -16,7 +17,7 @@ public class TriggerBot extends Module {
     @Override
     public void onTick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
-        if (p == null || mc.interactionManager == null || mc.currentScreen != null || !p.isAlive()) return;
+        if (p == null || mc.interactionManager == null || mc.currentScreen != null || !p.isAlive() || EatUtil.busy()) return;
         if (!(mc.crosshairTarget instanceof EntityHitResult hit)) return;
 
         Entity e = hit.getEntity();

@@ -3,8 +3,6 @@ package com.prankclient.mixin;
 import com.prankclient.PrankClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,16 +20,6 @@ public class ClientPlayNetworkHandlerMixin {
         if (PrankClient.modules == null || !PrankClient.modules.velocity.isEnabled()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player != null && packet.getEntityId() == mc.player.getId()) {
-            ci.cancel();
-        }
-    }
-
-    /** FreeCam: пока камера летает, серверу не отправляем пакеты движения. */
-    @Inject(method = "sendPacket(Lnet/minecraft/network/packet/Packet;)V",
-            at = @At("HEAD"), cancellable = true, require = 0)
-    private void prankclient$freecamPackets(Packet<?> packet, CallbackInfo ci) {
-        if (PrankClient.modules != null && PrankClient.modules.freeCam.isEnabled()
-                && packet instanceof PlayerMoveC2SPacket) {
             ci.cancel();
         }
     }

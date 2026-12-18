@@ -70,16 +70,19 @@ public final class Overlay {
         boolean free = mm.freeCam.isEnabled();
         if (!free && !mc.options.getPerspective().isFirstPerson()) return;
 
-        Entity cam = mc.getCameraEntity();
-        if (cam == null) cam = self;
+        // FreeCam и FreeLook меняют позицию/поворот камеры (см. CameraMixin), но не саму сущность
+        Entity cam = self;
+        boolean lookOverride = mm.freeLook.isEnabled();
 
         sw = c.getScaledWindowWidth();
         sh = c.getScaledWindowHeight();
         aspect = sw / sh;
 
-        eye = cam.getCameraPosVec(td);
-        double yaw = Math.toRadians(cam.getYaw());
-        double pitch = Math.toRadians(cam.getPitch());
+        eye = free ? mm.freeCam.camPos() : cam.getCameraPosVec(td);
+        float camYaw = lookOverride ? mm.freeLook.yaw() : cam.getYaw();
+        float camPitch = lookOverride ? mm.freeLook.pitch() : cam.getPitch();
+        double yaw = Math.toRadians(camYaw);
+        double pitch = Math.toRadians(camPitch);
         fwd = new Vec3d(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
         right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
         up = right.crossProduct(fwd);

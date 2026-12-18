@@ -16,9 +16,9 @@
 | Render | Fullbright, ESP, Tracers, NameTags, BlockESP, StorageESP, ItemESP, Trajectories, Waypoints, Breadcrumbs, BlockHighlight |
 | Visual | HitEffects, DamageNumbers, Aura, Trail, JumpCircles, Tint |
 | HUD | HUD, Keystrokes, Stats, ArmorHUD, EffectsHUD, Crosshair, LowHealth |
-| World | XRay (руды и лава), FreeCam, NoWeather, NoHurtCam, Scaffold, Nuker, AutoTool |
+| World | XRay (руды и лава), FreeCam, FreeLook, NoFog, NoWeather, NoHurtCam, Scaffold, Nuker, AutoTool, AutoFirework |
 | Player | AutoRespawn, ChestStealer, NoBadEffects, NoFall, AutoArmor, AutoRefill, AutoFish, AutoEat, AutoChorus, AutoSort |
-| Misc | Spin, Dance, AntiAFK, AutoWalk, PerfMode, ChatFilter, ChatTime, PlayerAlert |
+| Misc | Spin, Dance, AntiAFK, AutoWalk, PerfMode, ChatFilter, ChatTime, PlayerAlert, AutoMessage |
 
 NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментальные.
 
@@ -39,6 +39,7 @@ NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментал
 - `/pc inspect` данные о существе под прицелом (для настройки фильтра NPC).
 - `/pc config save|load|delete|list <имя>` профили настроек модулей.
 - `/pc wp add|remove|list <имя>` и `/pc mark` метки на местности (точка смерти ставится сама).
+- `/pc automsg add|remove|list` список сообщений для AutoMessage (триггеры и порядок — в меню).
 - `/pc chat add|remove|list <слово>` слова для ChatFilter (скрывает рекламу сервера).
 - `/pc block add|remove|list <блок>` список блоков для BlockESP (например, `diamond_block`).
 
@@ -56,3 +57,9 @@ NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментал
 
 Fabric Loader для 1.21.11, Fabric API и `prankclient-<версия>.jar` в папку `mods`.
 Настройки сохраняются в `config/prankclient.json`.
+
+## Известные ограничения
+
+- FreeLook экспериментальный: тело и прицел остаются смотреть туда, куда было направлено до включения.
+- NoFog и FreeCam используют низкоуровневые правки рендера; если после обновления игры они перестанут работать, это нормально для таких правок.
+- Пока AutoEat или AutoChorus держат еду в руке, боевые модули (KillAura, TriggerBot, AutoClicker) не бьют, чтобы не атаковать едой вместо оружия.

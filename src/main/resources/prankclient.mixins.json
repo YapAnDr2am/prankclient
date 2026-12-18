@@ -4,8 +4,10 @@
   "package": "com.prankclient.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CameraMixin",
     "ClientPlayNetworkHandlerMixin",
     "EntityMixin",
+    "FogRendererMixin",
     "WorldMixin"
   ],
   "injectors": {

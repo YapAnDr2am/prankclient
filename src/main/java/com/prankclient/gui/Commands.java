@@ -71,6 +71,7 @@ public final class Commands {
                 .then(wpCommand())
                 .then(markCommand())
                 .then(chatCommand())
+                .then(autoMsgCommand())
                 .then(ClientCommandManager.literal("inspect")
                         .executes(ctx -> {
                             inspect(ctx.getSource());
@@ -169,6 +170,46 @@ public final class Commands {
                             var words = PrankClient.modules.chatFilter.words;
                             ctx.getSource().sendFeedback(Text.literal("ChatFilter (" + words.size() + "): "
                                     + (words.isEmpty() ? "пусто" : String.join(" | ", words))));
+                            return 1;
+                        }));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> autoMsgCommand() {
+        return ClientCommandManager.literal("automsg")
+                .then(ClientCommandManager.literal("add")
+                        .then(ClientCommandManager.argument("text", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    String t = StringArgumentType.getString(ctx, "text");
+                                    PrankClient.modules.autoMessage.messages.add(t);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal("AutoMessage: добавлено (" 
+                                            + PrankClient.modules.autoMessage.messages.size() + ")"));
+                                    return 1;
+                                })))
+                .then(ClientCommandManager.literal("remove")
+                        .then(ClientCommandManager.argument("index", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                                .executes(ctx -> {
+                                    int i = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "index") - 1;
+                                    var list = PrankClient.modules.autoMessage.messages;
+                                    if (i < 0 || i >= list.size()) {
+                                        ctx.getSource().sendFeedback(Text.literal("Нет сообщения под номером " + (i + 1)));
+                                        return 0;
+                                    }
+                                    list.remove(i);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal("AutoMessage: убрано"));
+                                    return 1;
+                                })))
+                .then(ClientCommandManager.literal("list")
+                        .executes(ctx -> {
+                            var list = PrankClient.modules.autoMessage.messages;
+                            if (list.isEmpty()) {
+                                ctx.getSource().sendFeedback(Text.literal("AutoMessage: список пуст"));
+                                return 1;
+                            }
+                            for (int i = 0; i < list.size(); i++) {
+                                ctx.getSource().sendFeedback(Text.literal((i + 1) + ". " + list.get(i)));
+                            }
                             return 1;
                         }));
     }

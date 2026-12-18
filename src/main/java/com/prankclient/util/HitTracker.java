@@ -75,6 +75,7 @@ public final class HitTracker {
             watchTicks++;
             if (!watch.isAlive()) {
                 if (PrankClient.modules != null) PrankClient.modules.hitEffects.onKill(mc, watch);
+                if (PrankClient.modules != null) PrankClient.modules.autoMessage.onKill(mc);
                 watch = null;
             } else if (watch.getHealth() < watchHealth - 0.01f) {
                 double dmg = watchHealth - watch.getHealth();
