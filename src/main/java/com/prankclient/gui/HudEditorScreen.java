@@ -9,9 +9,8 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-/** Редактор HUD: элементы перетаскиваются пальцем или мышью. Esc - готово. */
+/** Редактор HUD: элементы перетаскиваются пальцем или мышью. Esc - вернуться в меню. */
 public class HudEditorScreen extends Screen {
-    private static final String[] LABELS = {"Вотермарка", "Координаты", "Список модулей"};
     private int dragging = -1;
     private double accX, accY;
 
@@ -49,7 +48,7 @@ public class HudEditorScreen extends Screen {
         TextRenderer tr = textRenderer;
         Hud.drawElements(c, mc, tr, true);
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < HudLayout.COUNT; i++) {
             int[] b = HudLayout.bounds[i];
             int col = (i == dragging) ? 0xFFFFFFFF : Theme.accent(i * 0.9);
             int x1 = b[0] - 2, y1 = b[1] - 2, x2 = b[0] + b[2] + 2, y2 = b[1] + b[3] + 2;
@@ -57,7 +56,7 @@ public class HudEditorScreen extends Screen {
             c.fill(x1, y2 - 1, x2, y2, col);
             c.fill(x1, y1, x1 + 1, y2, col);
             c.fill(x2 - 1, y1, x2, y2, col);
-            c.drawTextWithShadow(tr, LABELS[i], x1, Math.max(0, y1 - 10), col);
+            c.drawTextWithShadow(tr, HudLayout.NAMES[i], x1, Math.max(0, y1 - 10), col);
         }
 
         String hint = "Тяни элементы пальцем. Esc - вернуться в меню";
@@ -78,8 +77,8 @@ public class HudEditorScreen extends Screen {
                 HudLayout.reset();
                 return true;
             }
-            // последний элемент в списке рисуется сверху, поэтому проверяем с конца
-            for (int i = 2; i >= 0; i--) {
+            // последний элемент рисуется сверху, поэтому проверяем с конца
+            for (int i = HudLayout.COUNT - 1; i >= 0; i--) {
                 if (inside(mx, my, HudLayout.bounds[i])) {
                     dragging = i;
                     accX = 0;
@@ -101,20 +100,10 @@ public class HudEditorScreen extends Screen {
         accX -= dx;
         accY -= dy;
 
-        switch (dragging) {
-            case 0 -> {
-                HudLayout.wmX = clamp(HudLayout.wmX + dx, 0, Math.max(0, width - 20));
-                HudLayout.wmY = clamp(HudLayout.wmY + dy, 0, Math.max(0, height - 20));
-            }
-            case 1 -> {
-                HudLayout.infoX = clamp(HudLayout.infoX + dx, 0, Math.max(0, width - 20));
-                HudLayout.infoY = clamp(HudLayout.infoY + dy, 0, Math.max(0, height - 12));
-            }
-            default -> {
-                HudLayout.listRight = clamp(HudLayout.listRight - dx, 0, Math.max(0, width - 30));
-                HudLayout.listY = clamp(HudLayout.listY + dy, 0, Math.max(0, height - 20));
-            }
-        }
+        int i = dragging;
+        int nx = HudLayout.X[i] + (HudLayout.RIGHT[i] ? -dx : dx);
+        HudLayout.X[i] = Math.max(0, Math.min(Math.max(0, width - 12), nx));
+        HudLayout.Y[i] = Math.max(0, Math.min(Math.max(0, height - 12), HudLayout.Y[i] + dy));
         return true;
     }
 
@@ -122,9 +111,5 @@ public class HudEditorScreen extends Screen {
     public boolean mouseReleased(Click click) {
         dragging = -1;
         return super.mouseReleased(click);
-    }
-
-    private static int clamp(int v, int lo, int hi) {
-        return Math.max(lo, Math.min(hi, v));
     }
 }

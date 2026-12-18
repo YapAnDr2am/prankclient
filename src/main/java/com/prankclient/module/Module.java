@@ -29,6 +29,9 @@ public abstract class Module {
     /** Код клавиши-бинда (GLFW) или -1, если не назначена. */
     public int bindCode = -1;
 
+    /** Не показывать в списке включённых модулей на экране (для самих HUD-элементов). */
+    public boolean hideInList = false;
+
     private boolean enabled = false;
 
     protected Module(String name, String description, Category category) {

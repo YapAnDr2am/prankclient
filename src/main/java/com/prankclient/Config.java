@@ -12,6 +12,7 @@ import com.prankclient.module.ModeSetting;
 import com.prankclient.module.Module;
 import com.prankclient.module.NumberSetting;
 import com.prankclient.module.Targets;
+import com.prankclient.module.Waypoints;
 import com.prankclient.util.Theme;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -56,13 +57,29 @@ public final class Config {
             root.addProperty("_menuSize", Theme.menuSize);
 
             JsonObject hud = new JsonObject();
-            hud.addProperty("wmX", HudLayout.wmX);
-            hud.addProperty("wmY", HudLayout.wmY);
-            hud.addProperty("infoX", HudLayout.infoX);
-            hud.addProperty("infoY", HudLayout.infoY);
-            hud.addProperty("listRight", HudLayout.listRight);
-            hud.addProperty("listY", HudLayout.listY);
+            JsonArray hx = new JsonArray();
+            JsonArray hy = new JsonArray();
+            for (int i = 0; i < HudLayout.COUNT; i++) {
+                hx.add(HudLayout.X[i]);
+                hy.add(HudLayout.Y[i]);
+            }
+            hud.add("x", hx);
+            hud.add("y", hy);
             root.add("_hud", hud);
+
+            JsonArray wps = new JsonArray();
+            for (Waypoints.Waypoint w : PrankClient.modules.waypoints.list) {
+                JsonObject o = new JsonObject();
+                o.addProperty("name", w.name);
+                o.addProperty("x", w.x);
+                o.addProperty("y", w.y);
+                o.addProperty("z", w.z);
+                o.addProperty("dim", w.dim);
+                o.addProperty("server", w.server);
+                wps.add(o);
+            }
+            root.add("_waypoints", wps);
+            root.add("_chat", toArray(PrankClient.modules.chatFilter.words));
 
             Targets t = PrankClient.modules.targets;
             JsonObject lists = new JsonObject();
@@ -92,13 +109,31 @@ public final class Config {
 
             if (root.has("_hud")) {
                 JsonObject h = root.getAsJsonObject("_hud");
-                HudLayout.wmX = intOr(h, "wmX", HudLayout.wmX);
-                HudLayout.wmY = intOr(h, "wmY", HudLayout.wmY);
-                HudLayout.infoX = intOr(h, "infoX", HudLayout.infoX);
-                HudLayout.infoY = intOr(h, "infoY", HudLayout.infoY);
-                HudLayout.listRight = intOr(h, "listRight", HudLayout.listRight);
-                HudLayout.listY = intOr(h, "listY", HudLayout.listY);
+                if (h.has("x") && h.has("y")) {
+                    JsonArray hx = h.getAsJsonArray("x");
+                    JsonArray hy = h.getAsJsonArray("y");
+                    for (int i = 0; i < HudLayout.COUNT && i < hx.size() && i < hy.size(); i++) {
+                        HudLayout.X[i] = hx.get(i).getAsInt();
+                        HudLayout.Y[i] = hy.get(i).getAsInt();
+                    }
+                }
             }
+
+            if (root.has("_waypoints")) {
+                PrankClient.modules.waypoints.list.clear();
+                for (var el : root.getAsJsonArray("_waypoints")) {
+                    JsonObject o = el.getAsJsonObject();
+                    Waypoints.Waypoint w = new Waypoints.Waypoint();
+                    w.name = o.get("name").getAsString();
+                    w.x = o.get("x").getAsDouble();
+                    w.y = o.get("y").getAsDouble();
+                    w.z = o.get("z").getAsDouble();
+                    w.dim = o.get("dim").getAsString();
+                    w.server = o.get("server").getAsString();
+                    PrankClient.modules.waypoints.list.add(w);
+                }
+            }
+            if (root.has("_chat")) fill(PrankClient.modules.chatFilter.words, root, "_chat");
 
             if (root.has("_lists")) {
                 JsonObject lists = root.getAsJsonObject("_lists");

@@ -1,6 +1,7 @@
 package com.prankclient.module;
 
 import com.prankclient.util.EatUtil;
+import com.prankclient.util.HitTracker;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
@@ -29,6 +30,20 @@ public class ModuleManager {
     public final StorageESP storageEsp = new StorageESP();
     public final ItemESP itemEsp = new ItemESP();
     public final Trajectories trajectories = new Trajectories();
+    public final Keystrokes keystrokes = new Keystrokes();
+    public final StatsHud statsHud = new StatsHud();
+    public final ArmorHud armorHud = new ArmorHud();
+    public final EffectsHud effectsHud = new EffectsHud();
+    public final Waypoints waypoints = new Waypoints();
+    public final Breadcrumbs breadcrumbs = new Breadcrumbs();
+    public final BlockHighlight blockHighlight = new BlockHighlight();
+    public final DamageNumbers damageNumbers = new DamageNumbers();
+    public final Crosshair crosshair = new Crosshair();
+    public final Tint tint = new Tint();
+    public final LowHealth lowHealth = new LowHealth();
+    public final HitEffects hitEffects = new HitEffects();
+    public final ChatFilter chatFilter = new ChatFilter();
+    public final ChatTime chatTime = new ChatTime();
 
     public ModuleManager() {
         // Fight
@@ -71,7 +86,24 @@ public class ModuleManager {
         all.add(storageEsp);
         all.add(itemEsp);
         all.add(trajectories);
+        all.add(waypoints);
+        all.add(breadcrumbs);
+        all.add(blockHighlight);
+        // Visual
+        all.add(hitEffects);
+        all.add(damageNumbers);
+        all.add(new Aura());
+        all.add(new Trail());
+        all.add(new JumpCircles());
+        all.add(tint);
+        // HUD
         all.add(hud);
+        all.add(keystrokes);
+        all.add(statsHud);
+        all.add(armorHud);
+        all.add(effectsHud);
+        all.add(crosshair);
+        all.add(lowHealth);
         // World
         all.add(xray);
         all.add(freeCam);
@@ -97,6 +129,9 @@ public class ModuleManager {
         all.add(new AntiAFK());
         all.add(new AutoWalk());
         all.add(new PerfMode());
+        all.add(chatFilter);
+        all.add(chatTime);
+        all.add(new PlayerAlert());
     }
 
     public List<Module> byCategory(Category c) {
@@ -112,6 +147,7 @@ public class ModuleManager {
 
     public void tick(MinecraftClient mc) {
         EatUtil.tick(mc, mc.player);
+        HitTracker.tick(mc);
         for (Module m : all) {
             if (m.isEnabled()) m.onTick(mc);
         }

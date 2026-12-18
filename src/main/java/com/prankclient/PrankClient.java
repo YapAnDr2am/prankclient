@@ -66,6 +66,8 @@ public class PrankClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), (ctx, tickCounter) -> Hud.render(ctx, tickCounter));
 
+        ChatHooks.register();
+
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> Commands.register(dispatcher));
     }
 

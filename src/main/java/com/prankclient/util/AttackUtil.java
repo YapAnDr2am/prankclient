@@ -35,6 +35,7 @@ public final class AttackUtil {
         CritUtil.apply(mc);
         mc.interactionManager.attackEntity(p, target);
         p.swingHand(Hand.MAIN_HAND);
+        HitTracker.registerHit(mc, target);
 
         if (resumeSprint) {
             net.sendPacket(new ClientCommandC2SPacket(p, ClientCommandC2SPacket.Mode.START_SPRINTING));

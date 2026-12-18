@@ -35,6 +35,7 @@ public class AutoClicker extends Module {
             if (mc.crosshairTarget instanceof EntityHitResult hit && PrankClient.modules.targets.allowsAttack(hit.getEntity())) {
                 if (!respectCooldown.get() || p.getAttackCooldownProgress(0.5f) >= 1.0f) {
                     mc.interactionManager.attackEntity(p, hit.getEntity());
+                    com.prankclient.util.HitTracker.registerHit(mc, hit.getEntity());
                     p.swingHand(Hand.MAIN_HAND);
                     did = true;
                 }

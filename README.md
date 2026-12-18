@@ -13,10 +13,12 @@
 |---|---|
 | Fight | Targets, KillAura, TriggerBot, BowAimbot, AutoCrystal, AutoClicker, AutoTotem, AutoPot, AutoWeapon, AutoBlock, WTap, Criticals, AntiKnockback |
 | Movement | Fly, Speed, Sprint, Bhop, Strafe, Spider, Jesus, WaterSpeed, Glide, FastLadder, Sneak, NoSlowDown, InventoryMove, HighJump, LongJump, AntiVoid |
-| Render | Fullbright, ESP, Tracers, NameTags, BlockESP, StorageESP, ItemESP, Trajectories, HUD |
+| Render | Fullbright, ESP, Tracers, NameTags, BlockESP, StorageESP, ItemESP, Trajectories, Waypoints, Breadcrumbs, BlockHighlight |
+| Visual | HitEffects, DamageNumbers, Aura, Trail, JumpCircles, Tint |
+| HUD | HUD, Keystrokes, Stats, ArmorHUD, EffectsHUD, Crosshair, LowHealth |
 | World | XRay (руды и лава), FreeCam, NoWeather, NoHurtCam, Scaffold, Nuker, AutoTool |
 | Player | AutoRespawn, ChestStealer, NoBadEffects, NoFall, AutoArmor, AutoRefill, AutoFish, AutoEat, AutoChorus, AutoSort |
-| Misc | Spin, Dance, AntiAFK, AutoWalk, PerfMode |
+| Misc | Spin, Dance, AntiAFK, AutoWalk, PerfMode, ChatFilter, ChatTime, PlayerAlert |
 
 NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментальные.
 
@@ -26,7 +28,7 @@ NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментал
 - Поиск по модулям, прокрутка (тяни пустое место), тап по заголовку сворачивает панель.
 - У каждого модуля в раскрытой части есть строка **Bind**: нажми и затем клавишу (ПКМ снимает бинд).
 - Кнопки сверху: клавиша меню, цветовая тема, размер меню (мелкий, обычный, крупный), редактор HUD.
-- Редактор HUD: вотермарку, координаты и список модулей можно перетащить пальцем.
+- Редактор HUD: все элементы (вотермарка, координаты, список модулей, клавиши, броня, эффекты, счётчики) перетаскиваются пальцем.
 - Настройки-списки: ESP (стиль рамок), KillAura (приоритет цели).
 
 ## Команды
@@ -36,6 +38,8 @@ NoWeather, NoSlowDown, FreeCam, AutoFish и BowAimbot экспериментал
 - `/pc friend|target|ignore add|remove|list <ник>` списки друзей, целей и игнора.
 - `/pc inspect` данные о существе под прицелом (для настройки фильтра NPC).
 - `/pc config save|load|delete|list <имя>` профили настроек модулей.
+- `/pc wp add|remove|list <имя>` и `/pc mark` метки на местности (точка смерти ставится сама).
+- `/pc chat add|remove|list <слово>` слова для ChatFilter (скрывает рекламу сервера).
 - `/pc block add|remove|list <блок>` список блоков для BlockESP (например, `diamond_block`).
 
 ## Режим производительности

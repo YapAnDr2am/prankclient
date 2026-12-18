@@ -15,6 +15,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
 
@@ -65,11 +68,109 @@ public final class Commands {
                 .then(listCommand("ignore", t -> t.ignored, "Игнор"))
                 .then(configCommand())
                 .then(blockCommand())
+                .then(wpCommand())
+                .then(markCommand())
+                .then(chatCommand())
                 .then(ClientCommandManager.literal("inspect")
                         .executes(ctx -> {
                             inspect(ctx.getSource());
                             return 1;
                         })));
+    }
+
+    private static List<String> wpNames() {
+        List<String> out = new ArrayList<>();
+        MinecraftClient mc = MinecraftClient.getInstance();
+        for (com.prankclient.module.Waypoints.Waypoint w : PrankClient.modules.waypoints.here(mc)) out.add(w.name);
+        return out;
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> wpCommand() {
+        return ClientCommandManager.literal("wp")
+                .then(ClientCommandManager.literal("add")
+                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                .executes(ctx -> {
+                                    MinecraftClient mc = MinecraftClient.getInstance();
+                                    if (mc.player == null) return 0;
+                                    String n = StringArgumentType.getString(ctx, "name");
+                                    PrankClient.modules.waypoints.add(mc, n, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal("Метка добавлена: " + n));
+                                    return 1;
+                                })))
+                .then(ClientCommandManager.literal("remove")
+                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(wpNames(), b))
+                                .executes(ctx -> {
+                                    String n = StringArgumentType.getString(ctx, "name");
+                                    boolean ok = PrankClient.modules.waypoints.remove(MinecraftClient.getInstance(), n);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal(ok ? "Метка удалена: " + n : "Нет метки: " + n));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("list")
+                        .executes(ctx -> {
+                            MinecraftClient mc = MinecraftClient.getInstance();
+                            List<com.prankclient.module.Waypoints.Waypoint> all = PrankClient.modules.waypoints.here(mc);
+                            if (all.isEmpty()) ctx.getSource().sendFeedback(Text.literal("Меток здесь нет"));
+                            for (com.prankclient.module.Waypoints.Waypoint w : all) {
+                                ctx.getSource().sendFeedback(Text.literal(w.name + ": "
+                                        + (int) w.x + " " + (int) w.y + " " + (int) w.z));
+                            }
+                            return 1;
+                        }));
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> markCommand() {
+        return ClientCommandManager.literal("mark")
+                .executes(ctx -> {
+                    MinecraftClient mc = MinecraftClient.getInstance();
+                    if (mc.player == null || !(mc.crosshairTarget instanceof BlockHitResult bhr)
+                            || bhr.getType() != HitResult.Type.BLOCK) {
+                        ctx.getSource().sendFeedback(Text.literal("Наведи прицел на блок"));
+                        return 0;
+                    }
+                    BlockPos bp = bhr.getBlockPos();
+                    int n = 1;
+                    List<String> names = wpNames();
+                    while (names.contains("mark" + n)) n++;
+                    String name = "mark" + n;
+                    PrankClient.modules.waypoints.add(mc, name, bp.getX() + 0.5, bp.getY() + 1.0, bp.getZ() + 0.5);
+                    Config.save();
+                    ctx.getSource().sendFeedback(Text.literal("Метка поставлена: " + name));
+                    return 1;
+                });
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> chatCommand() {
+        return ClientCommandManager.literal("chat")
+                .then(ClientCommandManager.literal("add")
+                        .then(ClientCommandManager.argument("word", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    String w = StringArgumentType.getString(ctx, "word").toLowerCase(Locale.ROOT).trim();
+                                    PrankClient.modules.chatFilter.words.add(w);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal("ChatFilter: добавлено \"" + w + "\""));
+                                    return 1;
+                                })))
+                .then(ClientCommandManager.literal("remove")
+                        .then(ClientCommandManager.argument("word", StringArgumentType.greedyString())
+                                .suggests((ctx, b) -> CommandSource.suggestMatching(
+                                        new ArrayList<>(PrankClient.modules.chatFilter.words), b))
+                                .executes(ctx -> {
+                                    String w = StringArgumentType.getString(ctx, "word").toLowerCase(Locale.ROOT).trim();
+                                    boolean ok = PrankClient.modules.chatFilter.words.remove(w);
+                                    Config.save();
+                                    ctx.getSource().sendFeedback(Text.literal(ok ? "ChatFilter: убрано" : "ChatFilter: нет такого слова"));
+                                    return ok ? 1 : 0;
+                                })))
+                .then(ClientCommandManager.literal("list")
+                        .executes(ctx -> {
+                            var words = PrankClient.modules.chatFilter.words;
+                            ctx.getSource().sendFeedback(Text.literal("ChatFilter (" + words.size() + "): "
+                                    + (words.isEmpty() ? "пусто" : String.join(" | ", words))));
+                            return 1;
+                        }));
     }
 
     private static List<String> blockNames() {

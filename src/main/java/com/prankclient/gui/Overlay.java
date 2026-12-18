@@ -3,10 +3,14 @@ package com.prankclient.gui;
 import com.prankclient.PrankClient;
 import com.prankclient.module.BoolSetting;
 import com.prankclient.module.ModuleManager;
+import com.prankclient.module.BlockHighlight;
+import com.prankclient.module.Breadcrumbs;
 import com.prankclient.module.StorageESP;
 import com.prankclient.module.Trajectories;
+import com.prankclient.module.Waypoints;
 import com.prankclient.module.XRay;
 import com.prankclient.util.BlockScanner;
+import com.prankclient.util.HitTracker;
 import com.prankclient.util.Theme;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
@@ -23,6 +27,8 @@ import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -52,7 +58,12 @@ public final class Overlay {
         boolean storageOn = mm.storageEsp.isEnabled();
         boolean itemOn = mm.itemEsp.isEnabled();
         boolean trajOn = mm.trajectories.isEnabled();
-        if (!espOn && !tracersOn && !tagsOn && !xrayOn && !blockOn && !storageOn && !itemOn && !trajOn) return;
+        boolean wpOn = mm.waypoints.isEnabled();
+        boolean crumbOn = mm.breadcrumbs.isEnabled();
+        boolean hlOn = mm.blockHighlight.isEnabled();
+        boolean popOn = mm.damageNumbers.isEnabled();
+        if (!espOn && !tracersOn && !tagsOn && !xrayOn && !blockOn && !storageOn && !itemOn && !trajOn
+                && !wpOn && !crumbOn && !hlOn && !popOn) return;
 
         ClientPlayerEntity self = mc.player;
         if (self == null || mc.world == null) return;
@@ -137,6 +148,10 @@ public final class Overlay {
 
         if (itemOn) renderItems(c, tr, mc, mm, cam, td);
         if (trajOn) renderTrajectory(c, tr, mc, self, mm.trajectories);
+        if (crumbOn) renderBreadcrumbs(c, mm.breadcrumbs);
+        if (hlOn) renderBlockHighlight(c, mc, mm.blockHighlight);
+        if (wpOn) renderWaypoints(c, tr, mc, mm.waypoints);
+        if (popOn) renderPops(c, tr);
 
         if (espOn && mm.esp.counter.get()) {
             String t = "ESP: " + espCount;
@@ -423,6 +438,89 @@ public final class Overlay {
                 String label = String.format(Locale.ROOT, "%.0fm", start.distanceTo(pos));
                 c.drawTextWithShadow(tr, label, x + 7, y - 4, col);
             }
+        }
+    }
+
+    private static void marker(DrawContext c, int x, int y, int col) {
+        c.fill(x - 4, y - 4, x + 4, y + 4, 0xFF000000);
+        c.fill(x - 3, y - 3, x + 3, y + 3, col);
+    }
+
+    /** Метки: на экране - ромб с названием и расстоянием, за краем - маркер у границы экрана. */
+    private static void renderWaypoints(DrawContext c, TextRenderer tr, MinecraftClient mc, Waypoints w) {
+        for (Waypoints.Waypoint wp : w.here(mc)) {
+            Vec3d pos = new Vec3d(wp.x, wp.y + 0.5, wp.z);
+            double dist = eye.distanceTo(pos);
+            String label = wp.name + (w.distance.get() ? " " + (int) dist + "m" : "");
+            int col = wp.name.equals("death") ? 0xFFFF5555 : 0xFF55FFFF;
+            int tw = tr.getWidth(label);
+
+            double[] pr = project(pos);
+            if (pr != null && pr[0] >= 8 && pr[0] <= sw - 8 && pr[1] >= 8 && pr[1] <= sh - 8) {
+                int x = (int) pr[0];
+                int y = (int) pr[1];
+                marker(c, x, y, col);
+                Theme.roundRect(c, x - tw / 2 - 3, y - 20, x + tw / 2 + 3, y - 8, 0xAA101018);
+                c.drawTextWithShadow(tr, label, x - tw / 2, y - 18, col);
+            } else if (w.arrows.get()) {
+                Vec3d d = pos.subtract(eye);
+                double cx = d.dotProduct(right);
+                double cy = d.dotProduct(up);
+                if (Math.abs(cx) + Math.abs(cy) < 1.0e-6) continue;
+                double ang = Math.atan2(-cy, cx);
+                double dx = Math.cos(ang);
+                double dy = Math.sin(ang);
+                double mx = sw / 2 - 24;
+                double my = sh / 2 - 24;
+                double t = Math.min(Math.abs(dx) > 1.0e-6 ? mx / Math.abs(dx) : 1.0e9,
+                        Math.abs(dy) > 1.0e-6 ? my / Math.abs(dy) : 1.0e9);
+                int x = (int) (sw / 2 + dx * t);
+                int y = (int) (sh / 2 + dy * t);
+                marker(c, x, y, col);
+                int lx = (int) (x - dx * (tw / 2 + 10)) - tw / 2;
+                int ly = (int) (y - dy * 12) - 4;
+                c.drawTextWithShadow(tr, label, lx, ly, col);
+            }
+        }
+    }
+
+    private static void renderBreadcrumbs(DrawContext c, Breadcrumbs b) {
+        double[] prev = null;
+        int n = b.points.size();
+        for (int i = 0; i < n; i++) {
+            double[] p = project(b.points.get(i));
+            if (p != null && prev != null) {
+                line(c, (int) prev[0], (int) prev[1], (int) p[0], (int) p[1], Theme.withAlpha(Theme.accent(i * 0.05), 0xCC));
+            }
+            prev = p;
+        }
+    }
+
+    private static void renderBlockHighlight(DrawContext c, MinecraftClient mc, BlockHighlight m) {
+        if (!(mc.crosshairTarget instanceof BlockHitResult bhr) || bhr.getType() != HitResult.Type.BLOCK) return;
+        BlockPos bp = bhr.getBlockPos();
+        double[] b = projectAabb(bp.getX(), bp.getY(), bp.getZ(), bp.getX() + 1, bp.getY() + 1, bp.getZ() + 1);
+        if (b == null || offscreen(b)) return;
+
+        int x1 = (int) b[0], y1 = (int) b[1], x2 = (int) b[2], y2 = (int) b[3];
+        int col = Theme.accent(0);
+        int t = (int) m.thickness.get();
+        if (m.fill.get()) c.fill(x1, y1, x2, y2, Theme.withAlpha(col, 0x28));
+        frame(c, x1 - 1, y1 - 1, x2 + 1, y2 + 1, 1, 0xFF000000);
+        frame(c, x1, y1, x2, y2, t, col);
+    }
+
+    /** Цифры урона: всплывают над целью и исчезают за секунду. */
+    private static void renderPops(DrawContext c, TextRenderer tr) {
+        long now = System.currentTimeMillis();
+        for (HitTracker.Pop pop : HitTracker.POPS) {
+            double age = now - pop.born;
+            double[] p = project(pop.pos.add(0, 0.2 + age * 0.0012, 0));
+            if (p == null) continue;
+            int alpha = (int) (255 * (1 - age / 1000.0));
+            if (alpha < 24) continue;
+            int tw = tr.getWidth(pop.text);
+            c.drawTextWithShadow(tr, pop.text, (int) p[0] - tw / 2, (int) p[1], Theme.withAlpha(pop.color, alpha));
         }
     }
 
