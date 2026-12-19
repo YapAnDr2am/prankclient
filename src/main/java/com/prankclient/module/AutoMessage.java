@@ -1,5 +1,6 @@
 package com.prankclient.module;
 
+import com.prankclient.util.ChatUtil;
 import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
@@ -43,7 +44,7 @@ public class AutoMessage extends Module {
             msg = messages.get(index % messages.size());
             index++;
         }
-        mc.player.sendChatMessage(msg);
+        ChatUtil.send(mc, msg);
     }
 
     public void onKill(MinecraftClient mc) {

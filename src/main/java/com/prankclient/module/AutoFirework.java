@@ -3,6 +3,7 @@ package com.prankclient.module;
 import com.prankclient.util.InvUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
 
@@ -19,7 +20,7 @@ public class AutoFirework extends Module {
     public void onTick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.interactionManager == null || mc.currentScreen != null) return;
-        if (!p.isFallFlying()) {
+        if (p.getPose() != EntityPose.FALL_FLYING) {
             cd = 0;
             return;
         }
