@@ -20,7 +20,7 @@ public class AutoFirework extends Module {
     public void onTick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.interactionManager == null || mc.currentScreen != null) return;
-        if (p.getPose() != EntityPose.FALL_FLYING) {
+        if (p.getPose() != EntityPose.GLIDING) {
             cd = 0;
             return;
         }

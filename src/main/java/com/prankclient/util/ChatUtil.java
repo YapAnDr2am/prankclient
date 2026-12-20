@@ -1,19 +1,22 @@
 package com.prankclient.util;
 
-import com.prankclient.mixin.ChatScreenInvoker;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
 
-/** Отправка текста в чат из кода - тем же путём, что Enter в чате (без открытия экрана). */
+/** Отправка текста в чат: обычный текст как сообщение, текст с "/" как команда. */
 public final class ChatUtil {
     private ChatUtil() {}
 
     public static void send(MinecraftClient mc, String text) {
         if (mc.player == null || text == null || text.isBlank()) return;
+        ClientPlayNetworkHandler net = mc.getNetworkHandler();
+        if (net == null) return;
         try {
-            ChatScreen cs = new ChatScreen("");
-            cs.init(mc, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
-            ((ChatScreenInvoker) (Object) cs).prankclient$sendMessage(text, true);
+            if (text.startsWith("/")) {
+                net.sendChatCommand(text.substring(1));
+            } else {
+                net.sendChatMessage(text);
+            }
         } catch (Throwable e) {
             System.err.println("[PrankClient] не удалось отправить сообщение в чат: " + e);
         }
